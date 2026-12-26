@@ -1,0 +1,170 @@
+@page "/settings/accounts"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = KennyClaims.AdminRole)]
+@inject AccountService Accounts
+@inject DateDisplay Dates
+
+<PageTitle>@Text["Accounts.Title"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["Accounts.Intro"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <div class="grid max-w-3xl gap-6">
+        <section class="card md:p-7" aria-labelledby="accounts">
+            <h2 id="accounts">@Text["Settings.Accounts"]</h2>
+
+            @if (_problem is { } problem)
+            {
+                <p class="alert alert-problem mt-4" role="alert">@Text.For(problem)</p>
+            }
+            else if (_done is { } done)
+            {
+                <p class="alert alert-info mt-4" role="status">@done</p>
+            }
+
+            <ul class="mt-4 divide-y divide-cream-200">
+                @foreach (var account in _accounts)
+                {
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                        <div class="min-w-48 flex-1">
+                            <span class="font-semibold text-ink-900">@account.DisplayName</span>
+                            <span class="text-ink-500">@account.Username</span>
+                            @if (account.IsAdmin)
+                            {
+                                <span class="badge ml-1">@Text["Accounts.Admin"]</span>
+                            }
+                            @if (account.Disabled)
+                            {
+                                <span class="badge ml-1">@Text["Accounts.Disabled"]</span>
+                            }
+                            <span class="block text-sm text-ink-500">
+                                @(account.LastSignIn is { } last ? Text.Format("Accounts.LastSignedIn", Dates.DateTime(last)) : Text["Accounts.NeverSignedIn"])
+                            </span>
+                        </div>
+                        @if (account.Id == _self)
+                        {
+                            <a href="account" class="text-sm">@Text["Accounts.ChangeOwn"]</a>
+                        }
+                        else if (_resetting == account.Id)
+                        {
+                            <form class="flex flex-wrap items-center gap-2" @onsubmit="() => ResetAsync(account)">
+                                <label for="reset-@account.Id" class="sr-only">@Text.Format("Accounts.NewPasswordFor", account.Username)</label>
+                                <input id="reset-@account.Id" type="password" class="input w-52" autocomplete="new-password"
+                                       placeholder="@Text["Account.NewPassword"]" @bind="_newPassword" />
+                                <button type="submit" class="btn btn-small btn-primary">@Text["Accounts.SetPassword"]</button>
+                                <button type="button" class="btn btn-small" @onclick="() => _resetting = null">@Text["Common.Cancel"]</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-small" @onclick="() => StartReset(account)">@Text["Accounts.ResetPassword"]</button>
+                                <button type="button" class="btn btn-small" @onclick="() => SetAdminAsync(account)">@(account.IsAdmin ? Text["Accounts.RemoveAdmin"] : Text["Accounts.MakeAdmin"])</button>
+                                <button type="button" class="btn btn-small" @onclick="() => SetDisabledAsync(account)">@(account.Disabled ? Text["Accounts.Enable"] : Text["Accounts.Disable"])</button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="card @@container md:p-7" aria-labelledby="add">
+            <h2 id="add">@Text["Accounts.AddHeading"]</h2>
+            <form class="mt-5" @onsubmit="AddAsync">
+                <div class="form-grid">
+                    <label for="new-username" class="label">@Text["SignIn.Username"]</label>
+                    <input id="new-username" class="input w-full max-w-xs" autocomplete="off" @bind="_add.Username" />
+                    <label for="new-name" class="label">@Text["Account.ShownAs"]</label>
+                    <div>
+                        <input id="new-name" class="input w-full max-w-xs" autocomplete="off" @bind="_add.DisplayName" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["Accounts.NameOptional"]</p>
+                    </div>
+                    <label for="new-password" class="label">@Text["SignIn.Password"]</label>
+                    <div>
+                        <input id="new-password" type="password" class="input w-full max-w-xs" autocomplete="new-password" @bind="_add.Password" />
+                        <p class="mt-1 text-sm text-ink-500">@Text.Format("Accounts.PasswordHint", AccountService.MinPasswordLength)</p>
+                    </div>
+                    <span class="label">@Text["Accounts.Role"]</span>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" @bind="_add.IsAdmin" /> @Text["Accounts.AdminMayManage"]
+                    </label>
+                </div>
+                <div class="mt-6 border-t border-cream-200 pt-5">
+                    <button type="submit" class="btn btn-primary">@Text["Accounts.Add"]</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    IReadOnlyList<AccountSummary> _accounts = [];
+    int _self;
+    int? _resetting;
+    string? _newPassword;
+    AddModel _add = new();
+    AccountProblem? _problem;
+    string? _done;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = Authentication is null ? null : (await Authentication).User;
+        _self = user is null ? 0 : KennyClaims.AccountId(user) ?? 0;
+        await LoadAsync();
+    }
+
+    async Task LoadAsync() => _accounts = await Accounts.ListAsync(CancellationToken.None);
+
+    void StartReset(AccountSummary account)
+    {
+        _resetting = account.Id;
+        _newPassword = null;
+    }
+
+    async Task AddAsync()
+    {
+        var result = await Accounts.CreateAsync(_add.Username ?? "", _add.DisplayName, _add.Password ?? "", _add.IsAdmin, _self, CancellationToken.None);
+        _add.Password = null;
+        if (await ShowAsync(result, Text.Format("Accounts.Added", result.Account?.Username ?? "")))
+            _add = new();
+    }
+
+    async Task ResetAsync(AccountSummary account)
+    {
+        var result = await Accounts.ResetPasswordAsync(account.Id, _newPassword ?? "", _self, CancellationToken.None);
+        _newPassword = null;
+        if (await ShowAsync(result, Text.Format("Accounts.PasswordSet", account.Username)))
+            _resetting = null;
+    }
+
+    async Task SetAdminAsync(AccountSummary account) =>
+        await ShowAsync(await Accounts.SetAdminAsync(account.Id, !account.IsAdmin, _self, CancellationToken.None),
+            account.IsAdmin ? Text.Format("Accounts.NoLongerAdmin", account.Username) : Text.Format("Accounts.NowAdmin", account.Username));
+
+    async Task SetDisabledAsync(AccountSummary account) =>
+        await ShowAsync(await Accounts.SetDisabledAsync(account.Id, !account.Disabled, _self, CancellationToken.None),
+            account.Disabled ? Text.Format("Accounts.Enabled", account.Username) : Text.Format("Accounts.DisabledResult", account.Username));
+
+    async Task<bool> ShowAsync(AccountResult result, string done)
+    {
+        _problem = result.Problem;
+        _done = result.Succeeded ? done : null;
+        if (result.Succeeded)
+            await LoadAsync();
+        return result.Succeeded;
+    }
+
+    sealed class AddModel
+    {
+        public string? Username { get; set; }
+        public string? DisplayName { get; set; }
+        public string? Password { get; set; }
+        public bool IsAdmin { get; set; }
+    }
+}

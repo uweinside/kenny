@@ -1,0 +1,251 @@
+# Builds and tests Kenny and its production image on the self-hosted omnombuild runner. Publishes nothing to GHCR.
+# - push to main: the release-eligible build. Only its tested image artifact is found by publish.yml.
+# - workflow_dispatch from dev: a manual validation, never release-eligible.
+# - workflow_call from ci.yml: validates a same-repository pull request, never release-eligible.
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      image:
+        description: Also build and test the production image.
+        type: boolean
+        default: true
+    outputs:
+      tests-passed:
+        description: "true when every test-job check ran and passed."
+        value: ${{ jobs.test.outputs.passed }}
+      image-passed:
+        description: "true when the image was built and tested."
+        value: ${{ jobs.image.outputs.passed }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'omnombuild-manual-build' || github.run_id }}
+  cancel-in-progress: false
+
+
+jobs:
+  test:
+    name: Solution and tests
+    # Pull requests from forks never reach this runner, whatever ci.yml decided.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, linux, x64, omnombuild]
+    timeout-minutes: 20
+    outputs:
+      passed: ${{ steps.result.outputs.passed }}
+    env:
+      KENNY_LIVE_MISTRAL: "0" # no paid requests
+    steps:
+      - name: Prepare the runner
+        id: timing
+        run: |
+          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+          install_dir="$HOME/.local/share/kenny-runner/dotnet"
+          mkdir -p -- "$install_dir"
+          # Pull-request code gets its own package cache, apart from the one that main builds use.
+          tier=trusted
+          [[ "$GITHUB_EVENT_NAME" != pull_request ]] || tier=pull-request
+          packages="$HOME/.cache/kenny-runner/nuget-$tier"
+          mkdir -p -- "$packages"
+          # One job runs at a time, so a folder left here belongs to an interrupted run.
+          find /tmp -maxdepth 1 -user "$(id -un)" -name 'kenny-build-tests-*' -exec rm -rf -- {} +
+          # Ubuntu's Ghostscript AppArmor profile permits the synthetic OCR output below /tmp.
+          test_tmp=$(mktemp -d /tmp/kenny-build-tests-XXXXXXXX)
+          {
+            echo "DOTNET_INSTALL_DIR=$install_dir"
+            echo "NUGET_PACKAGES=$packages"
+            echo "KENNY_TEST_TMP=$test_tmp"
+          } >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No cache: the runner keeps its packages, and saving them would upload them to GitHub on every run.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          skip-lts-prepass: true
+      - name: Verify preinstalled OCR and PDF tools
+        run: |
+          for tool in tesseract ocrmypdf gs pdftotext pdftoppm; do
+            command -v "$tool"
+          done
+          languages=$(tesseract --list-langs)
+          grep -Fx deu <<< "$languages"
+          grep -Fx eng <<< "$languages"
+      - name: Verify Docker is available # without it the database tests would skip
+        run: docker info
+      - name: Test the Python tools without external services
+        run: |
+          python3 -m unittest discover -s tests -p test_dev_database.py
+          python3 -m venv "$RUNNER_TEMP/promotion-tools"
+          "$RUNNER_TEMP/promotion-tools/bin/pip" install --disable-pip-version-check -r tools/release-promotion-requirements.txt
+          "$RUNNER_TEMP/promotion-tools/bin/python" -m unittest discover -s tests -p test_release_promotion.py
+      - name: Lint the workflows
+        run: tools/check-workflows.sh
+      - run: dotnet build
+      - name: Verify formatting
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Run the solution tests
+        run: |
+          TMPDIR=$KENNY_TEST_TMP dotnet test --no-build
+      - name: Record the result
+        id: result
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+      - name: Clean up test job resources
+        if: always()
+        run: |
+          status=0
+          if [[ -d "$RUNNER_TEMP/promotion-tools" ]]; then
+            rm -r -- "$RUNNER_TEMP/promotion-tools" || status=1
+          fi
+          if [[ "$KENNY_TEST_TMP" == /tmp/kenny-build-tests-* && -d "$KENNY_TEST_TMP" && ! -L "$KENNY_TEST_TMP" ]]; then
+            rm -r -- "$KENNY_TEST_TMP" || status=1
+          fi
+          exit "$status"
+      - name: Summarize solution validation
+        if: always()
+        env:
+          STARTED: ${{ steps.timing.outputs.started }}
+        run: |
+          {
+            echo '### Solution and tests'
+            echo
+            echo "- Result: ${{ job.status }}"
+            if [[ -n "$STARTED" ]]; then
+              printf -- '- Elapsed: %ss\n' "$(($(date +%s) - STARTED))"
+            fi
+            printf -- '- Runner: %s\n' "$RUNNER_NAME"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Production image
+    # Pull requests from forks never reach this runner, whatever ci.yml decided.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'pull_request' && inputs.image &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, linux, x64, omnombuild]
+    timeout-minutes: 20
+    outputs:
+      passed: ${{ steps.result.outputs.passed }}
+    steps:
+      - name: Prepare image validation
+        id: timing
+        run: |
+          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+          echo "KENNY_IMAGE_TEST_LABEL=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB" >> "$GITHUB_ENV"
+          # One job runs at a time, so these belong to an interrupted run. Only Kenny's own labels and Buildx builders.
+          if stale=$(docker ps -aq --filter label=kenny.image-test) && [[ -n "$stale" ]]; then
+            mapfile -t ids <<< "$stale"
+            docker rm --force --volumes "${ids[@]}"
+          fi
+          docker buildx ls --format '{{.Name}}' | grep -E '^builder-[0-9a-f-]{36}$' | xargs -r -n1 docker buildx rm --force || true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify image-test host tools
+        run: |
+          for tool in docker skopeo python3; do
+            command -v "$tool"
+          done
+      - name: Read the release version
+        run: |
+          version=$(cat VERSION)
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$version" =~ ^$number\.$number\.$number(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::VERSION must contain a release version such as 0.4.1"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      # A checkout has no private files, so the image test could not notice a leak. These stand in for the ones on a workstation.
+      - name: Plant synthetic private files
+        run: |
+          for file in .env data/jobs/1/page.txt secrets/mistral_key src/Kenny.Core/context.json src/Kenny.Web/.env \
+              src/Kenny.Web/appsettings.Local.json src/Kenny.Web/context.json src/Kenny.Web/paperless.token \
+              src/Kenny.Web/data/jobs/1/job.json src/Kenny.Web/data/archive/original.pdf src/Kenny.Web/secrets/key.json; do
+            mkdir -p "$(dirname "$file")"
+            echo '{ "Canary": "KENNY-PRIVATE-CANARY" }' > "$file"
+          done
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: . # the working tree, not a fresh Git clone
+          platforms: linux/amd64
+          # Keep the image fresh even when this runs repeatedly on the persistent runner.
+          pull: true
+          no-cache: true
+          # A single gzip manifest without attestations, which Docker Engine 24.0.2 pulls (docs/deployment.md).
+          outputs: type=oci,dest=${{ runner.temp }}/kenny.tar,compression=gzip
+          provenance: false
+          sbom: false
+          build-args: |
+            SOURCE_REVISION=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - name: Test the image in Docker Engine 24.0.2
+        run: tools/image-test/run.sh "$RUNNER_TEMP/kenny.tar" "$VERSION" "$GITHUB_SHA"
+      - name: Record the result
+        id: result
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+      - name: Keep the tested image for publishing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-v${{ env.VERSION }}
+          path: ${{ runner.temp }}/kenny.tar
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Clean up image validation resources
+        if: always() && env.KENNY_IMAGE_TEST_LABEL != ''
+        run: |
+          status=0
+          if containers=$(docker ps -aq --filter "label=kenny.image-test=$KENNY_IMAGE_TEST_LABEL"); then
+            if [[ -n "$containers" ]]; then
+              mapfile -t ids <<< "$containers"
+              docker rm --force --volumes "${ids[@]}" || status=1
+            fi
+          else
+            status=1
+          fi
+          private_files=(
+            .env data/jobs/1/page.txt secrets/mistral_key src/Kenny.Core/context.json src/Kenny.Web/.env
+            src/Kenny.Web/appsettings.Local.json src/Kenny.Web/context.json src/Kenny.Web/paperless.token
+            src/Kenny.Web/data/jobs/1/job.json src/Kenny.Web/data/archive/original.pdf src/Kenny.Web/secrets/key.json
+          )
+          rm -f -- "${private_files[@]}" "$RUNNER_TEMP/kenny.tar" || status=1
+          rmdir data/jobs/1 data/jobs data secrets src/Kenny.Web/data/jobs/1 \
+            src/Kenny.Web/data/jobs src/Kenny.Web/data/archive src/Kenny.Web/data src/Kenny.Web/secrets \
+            2>/dev/null || true
+          exit "$status"
+      - name: Summarize image validation
+        if: always()
+        env:
+          STARTED: ${{ steps.timing.outputs.started }}
+        run: |
+          {
+            echo '### Production image'
+            echo
+            echo "- Result: ${{ job.status }}"
+            if [[ -n "$STARTED" ]]; then
+              printf -- '- Elapsed: %ss\n' "$(($(date +%s) - STARTED))"
+            fi
+            printf -- '- Runner: %s\n' "$RUNNER_NAME"
+            echo "- Artifact upload: ${{ github.event_name == 'push' && 'kept for publishing' || 'none (validation only)' }}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,251 @@
+@page "/settings/scanners"
+@rendermode InteractiveServer
+@inject ScannerSettings Scanners
+
+<PageTitle>@Text["ScannerSettings.Title"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["ScannerSettings.Intro"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+    <div class="max-w-3xl space-y-6">
+        @if (_result?.Problem is { } problem)
+        {
+            <p class="alert alert-problem" role="alert">@Text.For(problem)</p>
+        }
+        else if (_result?.ProbeFailure is { } failure)
+        {
+            <p class="alert alert-problem" role="alert">@Text.For(failure)</p>
+        }
+        else if (_saved)
+        {
+            <p class="alert alert-info" role="status">@Text["ScannerSettings.Saved"]</p>
+        }
+        <section class="card" aria-labelledby="scanner-list">
+            <h2 id="scanner-list">@Text["ScannerSettings.Title"]</h2>
+            @if (_scanners.Count == 0)
+            {
+                <p class="muted mt-3">@Text["ScannerSettings.Empty"]</p>
+            }
+            else
+            {
+                <ul class="mt-4 divide-y divide-cream-200">
+                    @foreach (var scanner in _scanners)
+                    {
+                        <li class="py-4">
+                            <h3 class="font-semibold">@scanner.Name</h3>
+                            <p class="mt-1 break-all text-sm text-ink-500">@DisplayAddress(scanner)</p>
+                            @if (scanner.Capabilities is { } caps)
+                            {
+                                <p class="mt-2 text-sm text-ink-500">@Text["ScannerSettings.LastDiscovered"]</p>
+                                <p class="text-sm">@caps.MakeAndModel</p>
+                                <ul class="mt-1 list-inside list-disc text-sm">
+                                    @if (caps.Platen is { } platen)
+                                    {
+                                        <li>@Text["ScannerSettings.Glass"]: @Resolutions(platen)</li>
+                                    }
+                                    @if (caps.AdfSimplex is { } simplex)
+                                    {
+                                        <li>@Text["ScannerSettings.Simplex"]: @Resolutions(simplex)</li>
+                                    }
+                                    @if (caps.AdfDuplex is { } duplex)
+                                    {
+                                        <li>@Text["ScannerSettings.Duplex"]: @Resolutions(duplex)</li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="mt-2 text-sm text-ink-500">@Text["ScannerSettings.NotDiscovered"]</p>
+                            }
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <button type="button" class="btn" disabled="@_busy" @onclick="() => Edit(scanner)">@Text["ScannerSettings.Edit"]</button>
+                                @if (_removeName == scanner.Name)
+                                {
+                                    <span class="self-center text-sm">@Text["ScannerSettings.ConfirmRemove"]</span>
+                                    <button type="button" class="btn" disabled="@_busy" @onclick="() => RemoveAsync(scanner.Name)">@Text["ScannerSettings.Remove"]</button>
+                                    <button type="button" class="btn" disabled="@_busy" @onclick="() => _removeName = null">@Text["Common.Cancel"]</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn" disabled="@_busy" @onclick="() => _removeName = scanner.Name">@Text["ScannerSettings.Remove"]</button>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="card" aria-labelledby="scanner-form">
+            <h2 id="scanner-form">@(_originalName is null ? Text["ScannerSettings.Add"] : Text["ScannerSettings.Edit"])</h2>
+            <EditForm Model="_form" OnSubmit="SaveAsync" class="mt-5">
+                <div class="space-y-4">
+                    <div>
+                        <label for="scanner-address" class="label">@Text["ScannerSettings.Address"]</label>
+                        <InputText id="scanner-address" class="input mt-1 w-full max-w-sm" @bind-Value="_form.Address" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["ScannerSettings.AddressHint"]</p>
+                    </div>
+                    <div>
+                        <label for="scanner-port" class="label">@Text["ScannerSettings.Port"]</label>
+                        <InputText id="scanner-port" class="input mt-1 block w-32" @bind-Value="_form.Port" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["ScannerSettings.PortHint"]</p>
+                    </div>
+                    <label class="flex items-center gap-2">
+                        <InputCheckbox @bind-Value="_form.Https" />
+                        <span>@Text["ScannerSettings.Https"]</span>
+                    </label>
+                    <button type="button" class="btn" disabled="@_busy" @onclick="ProbeAsync">@Text["ScannerSettings.Check"]</button>
+                    @if (Checked)
+                    {
+                        <p class="alert alert-info" role="status">@Text.Format("ScannerSettings.Found", _checked?.Capabilities?.MakeAndModel ?? "")</p>
+                    }
+                    <div>
+                        <label for="scanner-name" class="label">@Text["ScannerSettings.Name"]</label>
+                        <InputText id="scanner-name" class="input mt-1 w-full max-w-sm" @bind-Value="_form.Name" />
+                    </div>
+                </div>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary" disabled="@(_busy || !Checked)">@Text["Common.Save"]</button>
+                    <button type="button" class="btn" disabled="@_busy" @onclick="Reset">@Text["ScannerSettings.Reset"]</button>
+                </div>
+            </EditForm>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    IReadOnlyList<ScannerOptions> _scanners = [];
+    ScannerForm _form = new();
+    ScannerOptions? _checked;
+    string _checkedAddress = "";
+    string _checkedPort = "";
+    bool _checkedHttps;
+    string _snapshot = "";
+    string? _originalName;
+    string? _removeName;
+    ScannerSettingsResult? _result;
+    bool _busy;
+    bool _saved;
+
+    bool Checked => _checked is not null && _checkedAddress == _form.Address
+        && _checkedPort == _form.Port && _checkedHttps == _form.Https;
+
+    protected override void OnInitialized() => Load();
+
+    void Load()
+    {
+        _snapshot = Scanners.Snapshot;
+        _scanners = Scanners.Scanners;
+    }
+
+    void Reset()
+    {
+        Load();
+        _form = new();
+        _originalName = null;
+        _removeName = null;
+        _checked = null;
+        _result = null;
+        _saved = false;
+    }
+
+    void Edit(ScannerOptions scanner)
+    {
+        Reset();
+        var uri = new Uri(scanner.Url);
+        _originalName = scanner.Name;
+        _form = new ScannerForm
+        {
+            Name = scanner.Name,
+            Address = uri.IdnHost.Trim('[', ']'),
+            Port = uri.IsDefaultPort ? "" : uri.Port.ToString(CultureInfo.InvariantCulture),
+            Https = uri.Scheme == Uri.UriSchemeHttps,
+        };
+    }
+
+    async Task ProbeAsync()
+    {
+        _busy = true;
+        _saved = false;
+        _checked = null;
+        try
+        {
+            var root = _scanners.FirstOrDefault(s => s.Name == _originalName)?.EsclRoot ?? "/eSCL";
+            _result = await Scanners.ProbeAsync(_form.Address, _form.Port, _form.Https, root, CancellationToken.None);
+            if (_result.Scanner is { } scanner)
+            {
+                _checked = scanner;
+                _checkedAddress = _form.Address;
+                _checkedPort = _form.Port;
+                _checkedHttps = _form.Https;
+                if (string.IsNullOrWhiteSpace(_form.Name))
+                    _form.Name = scanner.Name;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task SaveAsync()
+    {
+        if (!Checked)
+            return;
+        _busy = true;
+        _saved = false;
+        try
+        {
+            var user = Authentication is null ? null : (await Authentication).User.Identity?.Name;
+            _result = await Scanners.SaveAsync(_form.Address, _form.Port, _form.Https, _form.Name, _originalName, _snapshot, user ?? "unknown", CancellationToken.None);
+            if (_result.Succeeded)
+            {
+                Reset();
+                _saved = true;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task RemoveAsync(string name)
+    {
+        _busy = true;
+        _saved = false;
+        try
+        {
+            var user = Authentication is null ? null : (await Authentication).User.Identity?.Name;
+            _result = await Scanners.RemoveAsync(name, _snapshot, user ?? "unknown", CancellationToken.None);
+            if (_result.Succeeded)
+            {
+                Reset();
+                _saved = true;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    string Resolutions(SourceCapabilities source) => source.Resolutions.Count == 0
+        ? Text["ScannerSettings.ResolutionUnknown"] : Text.Format("ScannerSettings.Resolutions", string.Join(", ", source.Resolutions));
+
+    static string DisplayAddress(ScannerOptions scanner) =>
+        new Uri(scanner.Url).GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
+
+    sealed class ScannerForm
+    {
+        public string Address { get; set; } = "";
+        public string Port { get; set; } = "";
+        public bool Https { get; set; }
+        public string Name { get; set; } = "";
+    }
+}

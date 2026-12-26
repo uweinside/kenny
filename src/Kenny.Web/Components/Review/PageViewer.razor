@@ -1,0 +1,132 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_root" class="flex min-h-0 flex-1 flex-col">
+<div class="flex flex-wrap items-center gap-2 border-b border-cream-200 px-3 py-2 text-sm">
+    <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="@Text["PageViewer.Views"]">@ToolbarContent</div>
+    @if (ShowPages && Pages.Count > 0)
+    {
+        @if (Pages.Count > 1)
+        {
+            <button type="button" class="btn btn-small" disabled="@(_page == 0)" @onclick="() => Show(_page - 1)" aria-label="@Text["PageViewer.Previous"]">←</button>
+            <span class="font-medium text-ink-700" aria-live="polite">@Text.Format("PageViewer.PageOf", Pages[_page].Number, Pages.Count)</span>
+            <button type="button" class="btn btn-small" disabled="@(_page == Pages.Count - 1)" @onclick="() => Show(_page + 1)" aria-label="@Text["PageViewer.Next"]">→</button>
+        }
+        <select class="input ml-auto py-1" aria-label="@Text["PageViewer.Fit"]" @bind="FitMode">
+            <option value="page">@Text["PageViewer.FitPage"]</option>
+            <option value="width">@Text["PageViewer.FitWidth"]</option>
+        </select>
+    }
+    @if (PdfUrl is not null)
+    {
+        <a class="font-semibold @(!ShowPages ? "ml-auto" : null)" href="@PdfUrl" target="_blank" rel="noopener">@Text["PageViewer.OpenPdf"] ↗</a>
+    }
+</div>
+<div id="@PanelId" role="tabpanel" aria-labelledby="@TabId" class="flex min-h-0 flex-1 flex-col">
+    @if (!ShowPages)
+    {
+        @ChildContent
+    }
+    else if (Pages.Count == 0)
+    {
+        <p class="muted p-5">@Text["PageViewer.NoPreview"]</p>
+    }
+    else
+    {
+        var shown = Pages[_page];
+        @if ((shown.SourceNumber is { } sourceNumber && sourceNumber != shown.Number) || shown.Blank || shown.Deskewed)
+        {
+            <p class="px-4 py-1 text-sm text-ink-500">
+                @if (shown.SourceNumber is { } source && source != shown.Number) { <span>@Text.Format("PageViewer.SourcePage", source) </span> }
+                @if (shown.Blank) { <span>@Text["PageViewer.Blank"] </span> }
+                @if (shown.Deskewed) { <span>@Text.Format("PageViewer.Straightened", shown.SkewAngle.ToString("0.0", CultureInfo.CurrentCulture))°</span> }
+            </p>
+        }
+        <div data-page-frame class="min-h-0 flex-1 bg-cream-100/70 p-3 outline-none @(_fitWidth ? "overflow-auto" : "flex items-start justify-center overflow-hidden")"
+             tabindex="0" @onkeydown="PageKey" aria-label="@Text.Format("PageViewer.PageArrows", shown.Number)">
+            <img src="@shown.Url" alt="@Text.Format("PageViewer.Page", shown.Number)" @onclick="() => _fitWidth = !_fitWidth"
+                 style="@(_fitWidth ? null : "max-height: min(100%, var(--fit-page-height, 70vh));")"
+                 class="rounded bg-white shadow-md ring-1 ring-cream-300
+                        @(_fitWidth ? "w-full cursor-zoom-out" : "max-w-full cursor-zoom-in object-contain")
+                        @(shown.Blank ? "opacity-35" : null)" />
+        </div>
+        @if (Pages.Count > 1)
+        {
+            <ol class="flex gap-2 overflow-x-auto border-t border-cream-100 px-3 py-2" aria-label="@Text["PageViewer.AllPages"]">
+                @for (var i = 0; i < Pages.Count; i++)
+                {
+                    var index = i;
+                    var thumb = Pages[i];
+                    <li class="shrink-0">
+                        <button type="button" @onclick="() => Show(index)" aria-current="@(index == _page ? "true" : null)"
+                                class="block cursor-pointer rounded p-0.5 transition @(index == _page ? "ring-2 ring-lagoon-500" : "ring-1 ring-cream-300 hover:ring-lagoon-300")">
+                            <img src="@thumb.Url" alt="@Text.Format("PageViewer.Page", thumb.Number)" loading="lazy"
+                                 class="h-16 w-12 bg-white object-contain @(thumb.Blank ? "opacity-35" : null)" />
+                        </button>
+                    </li>
+                }
+            </ol>
+        }
+    }
+</div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<PreviewPage> Pages { get; set; } = [];
+    [Parameter] public int Page { get; set; }
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public bool ShowPages { get; set; } = true;
+    [Parameter] public string? PdfUrl { get; set; }
+    [Parameter] public string? PanelId { get; set; }
+    [Parameter] public string? TabId { get; set; }
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    int _page;
+    bool _fitWidth;
+    ElementReference _root;
+    IJSObjectReference? _module;
+    string FitMode { get => _fitWidth ? "width" : "page"; set => _fitWidth = value == "width"; }
+
+    protected override void OnParametersSet() => _page = Math.Clamp(Page, 0, Math.Max(0, Pages.Count - 1));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Review/PageViewer.razor.js"]);
+            await _module.InvokeVoidAsync("register", _root);
+        }
+        else if (_module is not null)
+            await _module.InvokeVoidAsync("update", _root);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("unregister", _root);
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser and its listener are already gone.
+        }
+    }
+
+    async Task Show(int index)
+    {
+        _page = Math.Clamp(index, 0, Math.Max(0, Pages.Count - 1));
+        await PageChanged.InvokeAsync(_page);
+    }
+
+    Task PageKey(KeyboardEventArgs e) => e.Key switch
+    {
+        "ArrowRight" or "PageDown" => Show(_page + 1),
+        "ArrowLeft" or "PageUp" => Show(_page - 1),
+        _ => Task.CompletedTask,
+    };
+}

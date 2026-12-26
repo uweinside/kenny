@@ -1,0 +1,222 @@
+@page "/research/ask"
+@rendermode InteractiveServer
+@inject AskKenny Kenny
+@inject ResearchWorkspaceService Workspace
+
+<PageTitle>@Text["AskKenny.Title"] – Kenny</PageTitle>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1>@Text["AskKenny.Title"]</h1>
+        <p class="muted mt-1">@Text["AskKenny.Intro"]</p>
+    </div>
+    <a class="btn" href="research">@Text["AskKenny.BackToResults"]</a>
+</div>
+
+@if (!_loaded)
+{
+    <p class="muted mt-6 flex items-center gap-2" role="status"><span class="spinner"></span> @Text["Research.Opening"]</p>
+}
+else if (_workspace is null)
+{
+    <p class="alert alert-problem mt-6" role="alert">@_problem</p>
+}
+else
+{
+    <section class="card mt-6" aria-label="@Text["AskKenny.ScopeLabel"]">
+        <p class="text-sm">
+            <strong>@(_workspace.SelectedIds.Count > 0 ? Text.Format("AskKenny.SelectedDocuments", _workspace.SelectedIds.Count) : Text["AskKenny.FilteredPage"])</strong>
+            · @ScopeSummary(_workspace)
+        </p>
+        <p class="muted mt-2 text-sm">@Text["AskKenny.ScopeHint"]</p>
+    </section>
+
+    <section class="mt-6 space-y-5" aria-live="polite" aria-label="@Text["AskKenny.Conversation"]">
+        @foreach (var entry in _conversation)
+        {
+            <article class="card">
+                <p class="font-semibold">@Text["AskKenny.You"]</p>
+                <p class="mt-1">@entry.Question</p>
+            </article>
+            <article class="card border-l-4 border-l-lagoon-500">
+                <p class="font-semibold">Kenny</p>
+                @if (entry.Answer.Status == ResearchAnswerStatus.Answered)
+                {
+                    <ol class="mt-3 space-y-4">
+                        @foreach (var claim in entry.Answer.Claims)
+                        {
+                            <li>
+                                <p>@claim.Text</p>
+                                <div class="mt-2 space-y-2">
+                                    @foreach (var citation in claim.Citations)
+                                    {
+                                        @Citation(citation)
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    @if (entry.Answer.Arithmetic is { } arithmetic)
+                    {
+                        <div class="alert alert-info mt-4">
+                            <p class="font-semibold">
+                                @ArithmeticLabel(arithmetic.Operation): @FormatAmount(arithmetic.Value, arithmetic.Currency)
+                            </p>
+                            <p class="mt-1 text-sm">@Text.Format(arithmetic.Operands.Count == 1 ? "AskKenny.CalculatedOne" : "AskKenny.CalculatedMany", arithmetic.Operands.Count)</p>
+                            <ul class="mt-2 space-y-1 text-sm">
+                                @foreach (var operand in arithmetic.Operands)
+                                {
+                                    <li>
+                                        @operand.Literal ·
+                                        <a href="archive/@operand.Citation.DocumentId?page=@operand.Citation.PageId">
+                                            @Text.Format("AskKenny.DocumentPage", operand.Citation.DocumentId, operand.Citation.PageNumber, operand.Citation.PageId)
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="alert mt-3 @(entry.Answer.Status == ResearchAnswerStatus.InsufficientEvidence ? "alert-info" : "alert-problem")">
+                        @entry.Answer.Explanation
+                    </p>
+                }
+            </article>
+        }
+    </section>
+
+    <form class="card mt-6" @onsubmit="AskAsync" @onsubmit:preventDefault>
+        <label>
+            <span class="mb-1 block text-sm font-semibold">@(_conversation.Count == 0 ? Text["AskKenny.Question"] : Text["AskKenny.FollowUp"])</span>
+            <textarea class="input min-h-28 w-full" @bind="_question" maxlength="1000"
+                      placeholder="@Text["AskKenny.QuestionPlaceholder"]" required></textarea>
+        </label>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button class="btn btn-primary" type="submit" disabled="@(_asking || string.IsNullOrWhiteSpace(_question))">
+                @(_asking ? Text["AskKenny.Checking"] : Text["AskKenny.Title"])
+            </button>
+            @if (_asking)
+            {
+                <span class="muted flex items-center gap-2 text-sm">
+                    <img src="@Assets["img/kenny-ai.webp"]" alt="" width="512" height="512" class="size-20 shrink-0" />
+                    <span class="spinner shrink-0"></span> @Text["AskKenny.Searching"]
+                </span>
+            }
+        </div>
+    </form>
+}
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    readonly Guid _conversationId = Guid.NewGuid();
+    readonly List<ConversationEntry> _conversation = [];
+    ResearchWorkspaceState? _workspace;
+    string? _problem;
+    string _question = "";
+    bool _asking;
+    bool _loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = Authentication is null ? null : await Authentication;
+        var caller = state is null ? null : KennyClaims.SignedIn(state.User);
+        var snapshot = await Workspace.GetAsync(caller, CancellationToken.None);
+        _workspace = snapshot?.State;
+        if (_workspace is null)
+            _problem = Text["Research.Unavailable"];
+        _loaded = true;
+    }
+
+    async Task AskAsync()
+    {
+        if (_workspace is null || _asking || string.IsNullOrWhiteSpace(_question))
+            return;
+        var question = _question.Trim();
+        var history = _conversation.Select(e => new ResearchTurn(e.Question, HistoryAnswer(e.Answer))).ToArray();
+        var state = Authentication is null ? null : await Authentication;
+        _asking = true;
+        try
+        {
+            var answer = await Kenny.AskAsync(new(_conversationId, question, _workspace, history),
+                state is null ? null : KennyClaims.SignedIn(state.User), CancellationToken.None);
+            _conversation.Add(new(question, answer));
+            _question = "";
+        }
+        finally
+        {
+            _asking = false;
+        }
+    }
+
+    static string HistoryAnswer(ResearchAnswer answer)
+    {
+        if (answer.Status != ResearchAnswerStatus.Answered)
+            return answer.Explanation ?? "Insufficient evidence.";
+        var claims = string.Join(' ', answer.Claims.Select(c => c.Text));
+        return answer.Arithmetic is { } arithmetic
+            ? claims + " Kenny calculated " + FormatAmountInvariant(arithmetic.Value, arithmetic.Currency) + "."
+            : claims;
+    }
+
+    RenderFragment Citation(ResearchCitation citation) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "rounded-lg bg-cream-100 p-3 text-sm");
+        builder.OpenElement(2, "a");
+        builder.AddAttribute(3, "href", $"archive/{citation.DocumentId}?page={citation.PageId}");
+        builder.AddAttribute(4, "class", "font-semibold");
+        builder.AddContent(5, Text.Format("AskKenny.CitationDocumentPage", citation.DocumentId, citation.PageNumber, citation.PageId));
+        builder.CloseElement();
+        builder.OpenElement(6, "blockquote");
+        builder.AddAttribute(7, "class", "mt-1 border-l-2 border-lagoon-300 pl-3 italic");
+        builder.AddContent(8, "“" + citation.Quote + "”");
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    string ArithmeticLabel(ResearchArithmeticOperation operation) => operation switch
+    {
+        ResearchArithmeticOperation.Sum => Text["AskKenny.Sum"],
+        ResearchArithmeticOperation.Difference => Text["AskKenny.Difference"],
+        ResearchArithmeticOperation.Average => Text["AskKenny.Average"],
+        _ => Text["AskKenny.Result"],
+    };
+
+    static string FormatAmount(decimal value, string currency)
+    {
+        var number = value.ToString("0.##", CultureInfo.CurrentCulture);
+        return currency.Length == 0 ? number : currency + " " + number;
+    }
+
+    static string FormatAmountInvariant(decimal value, string currency)
+    {
+        var number = value.ToString("0.##", CultureInfo.InvariantCulture);
+        return currency.Length == 0 ? number : currency + " " + number;
+    }
+
+    string ScopeSummary(ResearchWorkspaceState workspace)
+    {
+        var filters = new List<string>();
+        if (!string.IsNullOrWhiteSpace(workspace.Filters.Text))
+            filters.Add(Text.Format("AskKenny.Filter.Text", workspace.Filters.Text));
+        if (workspace.Filters.CorrespondentId is int correspondent)
+            filters.Add(Text.Format("AskKenny.Filter.Correspondent", correspondent));
+        if (workspace.Filters.TypeId is int type)
+            filters.Add(Text.Format("AskKenny.Filter.Type", type));
+        if (workspace.Filters.TagIds.Count > 0)
+            filters.Add(Text.Format("AskKenny.Filter.Tags", workspace.Filters.TagIds.Count));
+        if (workspace.Filters.FromDate is DateOnly from)
+            filters.Add(Text.Format("AskKenny.Filter.From", from.ToString("d MMM yyyy", CultureInfo.CurrentCulture)));
+        if (workspace.Filters.ThroughDate is DateOnly through)
+            filters.Add(Text.Format("AskKenny.Filter.Through", through.ToString("d MMM yyyy", CultureInfo.CurrentCulture)));
+        if (workspace.Filters.NumericRanges.Count > 0)
+            filters.Add(Text.Format("AskKenny.Filter.Numeric", workspace.Filters.NumericRanges.Count));
+        return filters.Count == 0 ? Text["AskKenny.AllVisible"] : string.Join(", ", filters);
+    }
+
+    sealed record ConversationEntry(string Question, ResearchAnswer Answer);
+}

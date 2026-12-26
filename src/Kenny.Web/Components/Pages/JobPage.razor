@@ -1,0 +1,866 @@
+@page "/jobs/{Id}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject JobStore Store
+@inject JobRunner Runner
+@inject JobProcessor Processor
+@inject JobFolders Folders
+@inject JobEvents Events
+@inject DocumentReader Documents
+@inject ReviewDrafts Drafts
+@inject ReviewNavigator Queue
+@inject IOptionsMonitor<KennyOptions> Options
+@inject NavigationManager Navigation
+@inject DateDisplay Dates
+
+<PageTitle>@(_job is null ? Text["Job.Title"] : JobLabel) – Kenny</PageTitle>
+
+@if (_job is null)
+{
+    <h1>@Text["Job.Title"]</h1>
+    <p class="muted mt-2">@(_loaded ? Text.For(JobCommandResult.NotFound) : Text["Common.Loading"])</p>
+    <p class="mt-4"><a href="">← @Text["Common.BackToScanners"]</a></p>
+}
+else
+{
+    <p class="mb-2 text-sm"><a href="">← @Text["Job.Scanners"]</a></p>
+    <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div>
+            <h1>@JobLabel</h1>
+            <p class="muted mt-1">@Text.Format("Job.StartedAt", Dates.DateTime(_job.Created))</p>
+            @if (_job.ExactDuplicate)
+            {
+                <p class="mt-2"><span class="badge">@Text["Job.ExactDuplicate"]</span></p>
+            }
+        </div>
+        @if (StepIndex is { } current)
+        {
+            <ol class="flex w-full flex-wrap items-center gap-x-1 gap-y-2 text-sm md:ml-auto md:w-auto" aria-label="@Text["Job.Progress"]">
+                @for (var i = 0; i < Steps.Length; i++)
+                {
+                    var done = i < current;
+                    var active = i == current;
+                    <li class="flex items-center gap-1" aria-current="@(active ? "step" : null)">
+                        @if (i > 0)
+                        {
+                            <span class="h-0.5 w-4 rounded @(done || active ? "bg-lagoon-400" : "bg-cream-300") md:w-6" aria-hidden="true"></span>
+                        }
+                        <span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold
+                                     @(active ? (_job.State == JobState.Failed ? "bg-brick-100 text-brick-700" : "bg-lagoon-600 text-white") : done ? "bg-lagoon-100 text-lagoon-700" : "bg-cream-200 text-ink-400")">
+                            @if (done)
+                            {
+                                <span aria-hidden="true">✓</span>
+                            }
+                            @Steps[i]
+                        </span>
+                    </li>
+                }
+            </ol>
+        }
+    </div>
+
+    @if (_job.State is JobState.Scanning)
+    {
+        <p class="muted mt-2" role="status">@Text.Format(_job.Pages == 1 ? "Job.PageSavedSoFarOne" : "Job.PageSavedSoFarMany", _job.Pages)</p>
+    }
+    else if (_job is { Pages: > 0, State: not JobState.Cancelled })
+    {
+        <div class="card mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div role="status">
+                <p class="font-semibold">@Text.Format(_job.Pages == 1 ? "Job.CaptureSavedOne" : "Job.CaptureSavedMany", _job.Pages)</p>
+                <p class="muted text-sm">@Text["Job.ScanAnotherHint"]</p>
+            </div>
+            @if (CanRepeat)
+            {
+                <form method="post" action="jobs" data-enhance="false">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="scanner" value="@_job.Scanner" />
+                    <input type="hidden" name="preset" value="@_job.Preset" />
+                    <button type="submit" class="btn btn-primary min-h-11">@Text["Job.ScanNextDocument"]</button>
+                </form>
+            }
+        </div>
+    }
+
+    <div class="mt-6 space-y-3">
+        @if (_job.Scanning)
+        {
+            <p class="alert alert-info flex items-center gap-3" role="status"><span class="spinner"></span> @Text["Job.ScanningHint"]</p>
+        }
+        else if (_job.ScanProblem is { } scanProblem)
+        {
+            <p class="alert alert-problem" role="alert">@Text.For(scanProblem)</p>
+        }
+        @if (_commandProblem is { } commandProblem)
+        {
+            <p class="alert alert-problem" role="alert">@Text.For(commandProblem)</p>
+        }
+        @if (_confirmCancel && _job.State is JobState.Scanning or JobState.Processing or JobState.Failed)
+        {
+            <div class="alert alert-warn flex flex-wrap items-center gap-2">
+                <span>@(_job.Pages > 0 ? Text.Format(_job.Pages == 1 ? "Job.DiscardJobPagesOne" : "Job.DiscardJobPagesMany", _job.Pages) : Text["Job.DiscardJob"])</span>
+                <button class="btn btn-danger min-h-11" @onclick="CancelAsync">@Text["Common.Discard"]</button>
+                <button class="btn min-h-11" @onclick="() => _confirmCancel = false">@Text["Common.Keep"]</button>
+            </div>
+        }
+        @if (_queue is not null && (_job.State == JobState.Review || _queue.Count > 0))
+        {
+            <ReviewQueueBar Position="_queue" InReview="@(_job.State == JobState.Review && _draft is not null)" Busy="_advancing"
+                            OnAcceptNext="AcceptAndNextAsync" OnNext="NextAsync" OnSave="FlushDraftAsync" />
+        }
+        @if (_queueNotice is { } notice && Text.For(notice) is { } noticeText)
+        {
+            <p class="alert @(notice.Outcome == ReviewQueueOutcome.Finished ? "alert-info" : "alert-problem")" role="alert">@noticeText</p>
+        }
+    </div>
+
+    @if (_job.State == JobState.Scanning)
+    {
+        <div class="my-6 flex flex-wrap items-center gap-3">
+            @if (_job.Mode == ScanMode.PageByPage)
+            {
+                <button class="btn btn-primary min-h-11" disabled="@ScanControlsDisabled" aria-keyshortcuts="Space N" data-capture-key="n space"
+                        @onclick="() => ScanAsync(ScanAction.Next)">@(_job.Pages == 0 ? Text["Job.ScanPage"] : Text["Job.NextPage"]) <kbd class="text-xs">Space / N</kbd></button>
+                <button class="btn min-h-11" disabled="@(ScanControlsDisabled || _job.Pages == 0)" aria-keyshortcuts="R" data-capture-key="r"
+                        @onclick="() => ScanAsync(ScanAction.Rescan)">@Text.Format("Job.RescanPage", _job.Pages) <kbd class="text-xs">R</kbd></button>
+            }
+            else
+            {
+                <button class="btn btn-primary min-h-11" disabled="@ScanControlsDisabled" aria-keyshortcuts="N" data-capture-key="n"
+                        @onclick="() => ScanAsync(ScanAction.Next)">@(_job.Pages == 0 ? Text["Job.Scan"] : Text["Job.ScanMoreSheets"]) <kbd class="text-xs">N</kbd></button>
+            }
+            <button class="btn min-h-11" disabled="@(ScanControlsDisabled || _job.Pages == 0)" aria-keyshortcuts="D" data-capture-key="d"
+                    @onclick="FinishAsync">@Text["Common.Done"] <kbd class="text-xs">D</kbd></button>
+            <button class="btn btn-danger ml-auto min-h-11" disabled="@_confirmCancel" @onclick="() => _confirmCancel = true">@Text["Job.CancelJob"]</button>
+        </div>
+    }
+    else if (_job.State == JobState.Processing)
+    {
+        <div class="card my-6 flex flex-wrap items-center gap-4">
+            <div class="grid size-24 shrink-0 place-items-center">
+                @switch (_job.Step)
+                {
+                    case ProcessingStep.Enhancing or ProcessingStep.Tesseract:
+                        <img src="@Assets["img/kenny-128.webp"]" alt="" width="128" height="128" class="size-16 motion-safe:animate-bounce rounded-full bg-lagoon-100 p-1 [animation-duration:2s]" />
+                        break;
+                    case ProcessingStep.MistralOcr or ProcessingStep.Analysing:
+                        <img src="@Assets["img/kenny-ai.webp"]" alt="" width="512" height="512" class="size-24" />
+                        break;
+                    default:
+                        <img src="@Assets["img/kenny-sleep.webp"]" alt="" width="512" height="512" class="size-24" />
+                        break;
+                }
+            </div>
+            <div class="min-w-44 flex-1">
+                <p class="font-display text-lg font-semibold" role="status">
+                    @Text.For(_job.Step ?? ProcessingStep.Waiting)
+                    @if (_job.Step is ProcessingStep.MistralOcr or ProcessingStep.Analysing)
+                    {
+                        <span class="spinner ml-1 text-lagoon-500" aria-hidden="true"></span>
+                    }
+                </p>
+                <p class="muted text-sm">@Text[_job.Step is null or ProcessingStep.Waiting ? "Job.WaitingHint" : "Job.ProcessingHint"]</p>
+            </div>
+            <button class="btn btn-danger ml-auto min-h-11" disabled="@_confirmCancel" @onclick="() => _confirmCancel = true">@Text["Job.DiscardJobButton"]</button>
+        </div>
+    }
+    else if (_job.State == JobState.Failed)
+    {
+        <div class="my-6 space-y-3">
+            @if (_job.ProcessingProblem is { } processingProblem)
+            {
+                <p class="alert alert-problem" role="alert">@Text.For(processingProblem)</p>
+            }
+            <div class="flex flex-wrap items-center gap-3">
+                <button class="btn btn-primary" @onclick="ProcessAgainAsync">@Text["Job.ProcessAgain"]</button>
+                <button class="btn btn-danger ml-auto min-h-11" disabled="@_confirmCancel" @onclick="() => _confirmCancel = true">@Text["Job.DiscardJobButton"]</button>
+            </div>
+        </div>
+    }
+    else if (_job.State == JobState.Review && _draft is { } draft)
+    {
+        <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <DocumentPane @key="_job.Id" Class="order-2 lg:order-1 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]" Job="_job" Pages="_enhanced ?? []"
+                      EmbeddedText="@_embeddedText" MistralText="@_mistralText" TesseractText="@_tesseractText" Proposal="_proposal" />
+
+        <div class="order-1 min-w-0 lg:order-2">
+        <div class="mb-4 space-y-3 empty:hidden">
+            @if (!string.IsNullOrWhiteSpace(_proposal?.Reply.Decision))
+            {
+                <div class="alert alert-warn flex items-center gap-4" role="alert">
+                    <img src="@Assets["img/kenny-review.webp"]" alt="" width="512" height="512" class="size-20 shrink-0" />
+                    <p class="min-w-0"><strong>@Text["Job.DecisionNeeded"]</strong> @_proposal.Reply.Decision</p>
+                </div>
+            }
+            @if (_job.AnalysisProblem is { } analysisProblem)
+            {
+                <p class="alert alert-problem" role="alert">@Text.For(analysisProblem) @Text["Job.FillByHand"]</p>
+            }
+            @if (_job.MistralProblem is { } mistralProblem)
+            {
+                <p class="alert alert-problem" role="alert">@Text.For(mistralProblem) @Text["Job.AiReadTesseract"]</p>
+            }
+            @if (_proposal?.Review is { Unreadable: true })
+            {
+                <p class="alert alert-problem">@Text["Job.Unreadable"]</p>
+            }
+            @if (_proposal?.Review?.Notes.Any(n => n.Kind == ReviewNoteKind.TitleHasDocumentNumber) == true)
+            {
+                <p class="alert alert-warn">@Text["Job.TitleHasNumber"]</p>
+            }
+        </div>
+
+        <section class="card @@container md:p-7" data-review-editor>
+            <h2 class="flex flex-wrap items-center gap-3">
+                @Text["Job.Review"]
+                @if (_proposal?.Review is { } verdict)
+                {
+                    <span class="badge status-@verdict.Status">@Text.For(verdict.Status)</span>
+                }
+            </h2>
+            <div class="mt-2 min-h-6 text-sm" aria-live="polite">
+                @switch (_saveState)
+                {
+                    case DraftSaveState.Saving:
+                        <span class="inline-flex items-center gap-2 text-ink-500"><span class="spinner"></span> @Text["Common.Saving"]</span>
+                        break;
+                    case DraftSaveState.Saved:
+                        <span class="text-sage-700" role="status">✓ @Text["Common.Saved"]</span>
+                        break;
+                    case DraftSaveState.Failed:
+                        <span class="inline-flex flex-wrap items-center gap-2 text-brick-700" role="alert">
+                            @Text["Job.SavingFailed"]
+                            <button type="button" class="btn btn-small" @onclick="SaveDraftAsync">@Text["Common.TryAgain"]</button>
+                        </span>
+                        break;
+                    case DraftSaveState.Conflict:
+                        <span class="inline-flex flex-wrap items-center gap-2 text-brick-700" role="alert">
+                            @Text["Job.DraftConflict"]
+                            <button type="button" class="btn btn-small" @onclick="ReloadLatestAsync">@Text["Job.ReloadLatest"]</button>
+                        </span>
+                        break;
+                }
+            </div>
+            <MetadataFields @ref="_metadataFields" Draft="draft" ErrorsByField="FieldErrors" Correspondents="[]"
+                            DocumentTypes="DocumentTypes.All" TagVocabulary="TagVocabulary" FieldHint="FieldHint"
+                            HeldBackFor="HeldBackFor" TagChecks="TagChecks" Changed="SaveDraftAsync" UseSuggestion="TakeOverAsync">
+                <TagStatus>
+                    @if (_proposal is not null)
+                    {
+                        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-500" data-tag-status aria-live="polite">
+                            @if (Runner.IsTagging(Id))
+                            {
+                                <span class="spinner"></span> @Text["Job.TagsRunning"]
+                            }
+                            else
+                            {
+                                @if (_job.TagProblem is { } tagProblem)
+                                {
+                                    <span class="text-brick-700">@Text["Job.TagsFailed"] @Text.For(tagProblem)</span>
+                                }
+                                else if (!_proposal.TagsChecked)
+                                {
+                                    <span>@Text["Job.TagsNotChecked"]</span>
+                                }
+                                else if (_proposal.Review?.Checks.Any(c => c.Target.Kind == TargetKind.Tag) != true)
+                                {
+                                    <span>@Text["Job.TagsNone"]</span>
+                                }
+                                <button type="button" id="suggest-tags" class="btn btn-small" disabled="@_advancing" @onclick="SuggestTagsAsync">@Text["Job.SuggestTags"]</button>
+                            }
+                        </div>
+                    }
+                </TagStatus>
+            </MetadataFields>
+            @if (_draftProblems.Count > 0)
+            {
+                <ul class="alert alert-problem mt-6 list-inside list-disc space-y-1" role="alert">
+                    @foreach (var problem in _draftProblems)
+                    {
+                        <li><a href="#@ProblemField(problem)" class="font-medium underline">@Text.For(problem)</a></li>
+                    }
+                </ul>
+            }
+            <div class="sticky bottom-0 -mx-5 mt-6 -mb-5 grid grid-cols-1 gap-3 rounded-b-2xl border-t border-cream-200 bg-white/95 px-5 py-4 backdrop-blur md:-mx-7 md:-mb-7 md:px-7 @@xs:grid-cols-2 @@2xl:grid-cols-3">
+                <button class="btn btn-primary min-h-11 @@xs:col-span-2 @@2xl:col-span-1" disabled="@(!CanAccept || _advancing)" @onclick="AcceptAndNextAsync"
+                        aria-keyshortcuts="Control+Enter" title="@Text["Job.AcceptNextTitle"]">@(_queue?.NextId is null ? Text["Common.Accept"] : Text["Job.AcceptNext"])</button>
+                @if (_confirmAnalyse)
+                {
+                    <span class="col-span-full flex flex-wrap items-center gap-2 rounded-xl bg-honey-100 px-3 py-1.5 text-honey-800">
+                        @Text["Job.AnalyseAgainConfirm"]
+                        <button class="btn btn-small" @onclick="AnalyseAgainAsync">@Text["Job.AnalyseAgain"]</button>
+                        <button class="btn btn-small" @onclick="() => _confirmAnalyse = false">@Text["Common.Keep"]</button>
+                    </span>
+                }
+                else
+                {
+                    <button class="btn min-h-11" @onclick="() => _confirmAnalyse = true">@Text["Job.AnalyseAgain"]</button>
+                }
+                @if (_confirmCancel)
+                {
+                    <span class="col-span-full flex flex-wrap items-center gap-2 rounded-xl bg-brick-100 px-3 py-1.5 text-brick-700">
+                        @Text["Job.DiscardScanConfirm"]
+                        <button class="btn btn-small btn-danger" @onclick="CancelAsync">@Text["Common.Discard"]</button>
+                        <button class="btn btn-small" @onclick="() => _confirmCancel = false">@Text["Common.Keep"]</button>
+                    </span>
+                }
+                else
+                {
+                    <button class="btn btn-danger min-h-11" @onclick="() => _confirmCancel = true">@Text["Job.DiscardJobButton"]</button>
+                }
+            </div>
+        </section>
+        </div>
+        </div>
+    }
+    else if (_job.State == JobState.Done)
+    {
+        <div class="card my-6 flex flex-col items-center gap-3 py-10 text-center">
+            <img src="@Assets["img/kenny-512.webp"]" alt="" width="128" height="128" class="size-32 rounded-full bg-lagoon-100 p-2" />
+            <h2 class="text-2xl">@Text["Job.DoneHeading"]</h2>
+            <p class="max-w-xl text-ink-700">
+                @AcceptedDescription()
+                @Text[_archiveMissing ? "Job.ArchiveUnavailable" : "Job.ArchiveStored"]
+            </p>
+            <div class="mt-2 flex flex-wrap justify-center gap-3">
+                @if (_queue?.NextId is { } nextReview)
+                {
+                    <a href="jobs/@nextReview" class="btn btn-primary no-underline hover:no-underline">@Text["Queue.ReviewNext"]</a>
+                }
+                <a href="" class="btn @(_queue?.NextId is null ? "btn-primary" : "") no-underline hover:no-underline">@Text["Job.FetchNext"]</a>
+            </div>
+            @if (!_archiveMissing && _job.DocumentId is { } documentId)
+            {
+                <p class="text-sm text-ink-700">@Text["Job.ArchiveDocument"] <code>@documentId</code></p>
+            }
+        </div>
+    }
+    else if (_job.State == JobState.Cancelled)
+    {
+        <div class="card my-6 flex flex-col items-center gap-3 py-8 text-center">
+            <p class="text-ink-700">@Text["Job.Discarded"]</p>
+            <a href="" class="btn no-underline hover:no-underline">@Text["Common.BackToScanners"]</a>
+        </div>
+    }
+
+    @if (_capturedPages.Count > 0 && _job.State is JobState.Scanning or JobState.Processing or JobState.Failed)
+    {
+        <section class="mt-6" aria-label="@Text["Job.CapturedPages"]">
+            @{ var latest = _capturedPages[^1]; }
+            <p class="font-semibold">@Text.Format("Job.LatestPage", latest.Number)</p>
+            <a href="@Source(latest)" target="_blank" rel="noopener" class="mt-2 block w-fit max-w-full">
+                @if (latest.HasImage)
+                {
+                    <img src="@Source(latest)" alt="@Text.Format("PageViewer.Page", latest.Number)" class="max-h-[55vh] rounded-lg object-contain" />
+                }
+                else
+                {
+                    <span class="btn min-h-11">@Text.Format("Job.OpenPage", latest.Number)</span>
+                }
+            </a>
+            @if (_capturedPages.Count > 1)
+            {
+                <ol class="mt-4 flex gap-3 overflow-x-auto pb-2" aria-label="@Text["Job.EarlierPages"]">
+                    @foreach (var earlier in _capturedPages.Take(_capturedPages.Count - 1))
+                    {
+                        <li @key="earlier.Number" class="w-24 shrink-0 text-center text-sm">
+                            <a href="@Source(earlier)" target="_blank" rel="noopener" class="flex min-h-11 flex-col items-center gap-1">
+                                @if (earlier.HasImage)
+                                {
+                                    <img src="jobs/@_job.Id/thumbnails/@(earlier.Number)?v=@earlier.Version" alt="" loading="lazy" class="page-thumb" />
+                                }
+                                <span>@Text.Format("PageViewer.Page", earlier.Number)</span>
+                            </a>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = "";
+
+    Job? _job;
+    bool _loaded;
+    // The job names a document that is in the trash, removed, or not visible to this account.
+    bool _archiveMissing;
+    bool _confirmCancel;
+    bool _captureCommand;
+    IReadOnlyList<CapturedPage> _capturedPages = [];
+    JobCommandResult? _commandProblem;
+    IReadOnlyList<EnhancedPage>? _enhanced;
+    string? _embeddedText;
+    string? _tesseractText;
+    string? _mistralText;
+    Proposal? _proposal;
+    ReviewDraft? _draft;
+    DraftSaveState _saveState = DraftSaveState.Saved;
+    ArchiveContext? _context;
+    IReadOnlyList<string> _tagNames = [];
+    IReadOnlyList<DraftProblem> _draftProblems = [];
+    bool _confirmAnalyse;
+    string? _shownId;
+    ReviewQueuePosition? _queue;
+    ReviewQueueStep? _queueNotice;
+    Task<ReviewSnapshot?>? _preload;
+    ReviewSnapshot? _adopt;
+    Task<bool>? _pendingSave;
+    bool _advancing;
+    bool _focusTitle;
+    MetadataFields? _metadataFields;
+    readonly SemaphoreSlim _reload = new(1, 1);
+
+    IEnumerable<ValueCheck> HeldBackFor(TargetKind kind, string? name = null) =>
+        _proposal?.Review?.Checks.Where(c =>
+            c.Grade == ValueGrade.HeldBack &&
+            c.Target.Kind == kind &&
+            (name is null || c.Target.Name == name)) ?? [];
+
+    IEnumerable<ValueCheck> TagChecks(string name) =>
+        _proposal?.Review?.Checks.Where(check => check.Target.Kind == TargetKind.Tag && check.Target.Name == name) ?? [];
+
+    bool CanAccept => _draftProblems.Count == 0 && _saveState == DraftSaveState.Saved;
+
+    // The archive's tags and the people and things of the context, which are tags as well.
+    IEnumerable<string> TagVocabulary =>
+        _tagNames.Concat(_context is null ? [] : _context.Persons.Concat(_context.Households.Select(h => h.Name))
+            .Concat(_context.Communities).Concat(_context.Properties.Select(p => p.Name)).Concat(_context.Vehicles.Select(v => v.Name)))
+        .Distinct().Order(StringComparer.CurrentCulture);
+
+    string[] Steps => [Text["Job.Step.Scan"], Text["Job.Step.Process"], Text["Job.Step.Review"], Text["Job.Step.Done"]];
+
+    // Where the job stands in Steps; none for a discarded job. Only processing can fail.
+    int? StepIndex => _job?.State switch
+    {
+        JobState.Scanning => 0,
+        JobState.Processing or JobState.Failed => 1,
+        JobState.Review => 2,
+        JobState.Done => 3,
+        _ => null,
+    };
+
+    string PresetLabel =>
+        Options.CurrentValue.Presets.FirstOrDefault(p => string.Equals(p.Id, _job?.Preset, StringComparison.OrdinalIgnoreCase)) is { } preset
+            ? Text.For(preset) : _job?.Preset ?? "";
+
+    string JobLabel => _job?.Source == JobSource.Pdf && _job.OriginalFileName is { } file
+        ? file
+        : $"{PresetLabel} · {_job?.Scanner}";
+
+    string AcceptedDescription() => (_job?.ReviewedBy, _job?.Reviewed) switch
+    {
+        ({ } reviewer, { } reviewed) => Text.Format("Job.AcceptedByOn", reviewer, Dates.DateTime(reviewed)),
+        ({ } reviewer, null) => Text.Format("Job.AcceptedBy", reviewer),
+        (null, { } reviewed) => Text.Format("Job.AcceptedOn", Dates.DateTime(reviewed)),
+        _ => Text["Job.Accepted"],
+    };
+
+    bool CanRepeat => Options.CurrentValue.Scanners.Any(s => string.Equals(s.Name, _job?.Scanner, StringComparison.OrdinalIgnoreCase))
+        && Options.CurrentValue.Presets.Any(p => string.Equals(p.Id, _job?.Preset, StringComparison.OrdinalIgnoreCase));
+
+    bool ScanControlsDisabled => _captureCommand || _confirmCancel || _job?.Scanning == true;
+
+    string Source(CapturedPage page) => $"jobs/{Id}/pages/{page.Number}?v={page.Version}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Events.Changed -= OnJobChanged;
+        Events.Changed += OnJobChanged;
+        if (_shownId != Id)
+        {
+            _shownId = Id;
+            Reset();
+            // A preloaded next review is shown at once; ReloadAsync then only checks that it is still current.
+            if (_adopt is { } adopted && adopted.Job.Id == Id)
+                Apply(adopted);
+        }
+        await ReloadAsync();
+        await TakeInTagsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTitle && _draft is not null && _job is { State: JobState.Review })
+        {
+            _focusTitle = false;
+            await (_metadataFields?.FocusTitleAsync() ?? Task.CompletedTask);
+        }
+    }
+
+    // The same component shows the next job after Accept & next or Skip, so nothing of the previous job may remain.
+    void Reset()
+    {
+        _job = null;
+        _loaded = false;
+        _draft = null;
+        _enhanced = null;
+        _embeddedText = null;
+        _capturedPages = [];
+        _tesseractText = null;
+        _mistralText = null;
+        _proposal = null;
+        _draftProblems = [];
+        _saveState = DraftSaveState.Saved;
+        _pendingSave = null;
+        _preload = null;
+        _queue = null;
+        _queueNotice = null;
+        _commandProblem = null;
+        _confirmCancel = false;
+        _confirmAnalyse = false;
+    }
+
+    async Task ReloadAsync()
+    {
+        await _reload.WaitAsync();
+        try
+        {
+            if (_adopt is { } adopted && adopted.Job.Id == Id)
+            {
+                _adopt = null;
+                if (await Queue.RefreshAsync(adopted, CancellationToken.None) is { } fresh)
+                {
+                    if (ReferenceEquals(fresh.Draft, _draft))
+                        _job = fresh.Job;
+                    else
+                        Apply(fresh);
+                    await LoadQueueAsync();
+                    return;
+                }
+                _draft = null;
+            }
+            _job = JobFolders.IsValidId(Id) ? await Store.GetAsync(Id, CancellationToken.None) : null;
+            _archiveMissing = false;
+            if (_job?.DocumentId is { } documentId)
+            {
+                var state = Authentication is null ? null : await Authentication;
+                var caller = state is null ? null : KennyClaims.SignedIn(state.User);
+                _archiveMissing = await Documents.GetAsync(documentId, caller, CancellationToken.None) is null;
+            }
+            _capturedPages = _job is { Pages: > 0, State: JobState.Scanning or JobState.Processing or JobState.Failed }
+                ? [.. Folders.CapturedPages(Id).Take(_job.Pages)] : [];
+            _loaded = true;
+            if (_job is { State: JobState.Review } && _draft is null)
+            {
+                if (await Queue.OpenAsync(Id, CancellationToken.None) is { } snapshot)
+                    Apply(snapshot);
+            }
+            else if (_job is not { State: JobState.Review })
+            {
+                // Analyse again brings the job back with a new draft.
+                _draft = null;
+            }
+            await LoadQueueAsync();
+        }
+        finally
+        {
+            _reload.Release();
+        }
+    }
+
+    void Apply(ReviewSnapshot snapshot)
+    {
+        _job = snapshot.Job;
+        _loaded = true;
+        _enhanced = snapshot.Pages;
+        _embeddedText = snapshot.EmbeddedText;
+        _tesseractText = snapshot.TesseractText;
+        _mistralText = snapshot.MistralText;
+        _proposal = snapshot.Proposal;
+        _context = snapshot.Context;
+        _tagNames = snapshot.TagNames;
+        _draft = snapshot.Draft;
+        IncludeHeldBackFields();
+        _saveState = snapshot.DraftStatus switch
+        {
+            DraftSaveStatus.Failed => DraftSaveState.Failed,
+            DraftSaveStatus.Conflict => DraftSaveState.Conflict,
+            _ => DraftSaveState.Saved,
+        };
+        Check();
+    }
+
+    void IncludeHeldBackFields()
+    {
+        if (_draft is not null && _proposal?.Review is { } review)
+        {
+            foreach (var name in review.Checks.Where(c => c.Grade == ValueGrade.HeldBack && c.Target.Kind == TargetKind.Field)
+                         .Select(c => c.Target.Name).OfType<string>().Distinct(StringComparer.Ordinal))
+            {
+                if (_draft.Fields.All(f => f.Name != name))
+                    _draft.Fields.Add(new DraftField { Name = name });
+            }
+        }
+    }
+
+    async Task LoadQueueAsync()
+    {
+        _queue = _job is null ? null : await Queue.PositionAsync(Id, CancellationToken.None);
+        StartPreload();
+    }
+
+    // The next review is read ahead once this one's draft is committed and valid, so Accept & next opens it at once.
+    void StartPreload()
+    {
+        if (_preload is null && _job is { State: JobState.Review } && _saveState == DraftSaveState.Saved &&
+            _draftProblems.Count == 0 && _queue?.NextId is not null)
+            _preload = Queue.PreloadNextAsync(Id, CancellationToken.None);
+    }
+
+    void Check() =>
+        _draftProblems = _draft is null ? [] : ReviewDrafts.Validate(_draft, _context);
+
+    // Tracked so a queue action waits for an edit's save that is still running.
+    Task<bool> SaveDraftAsync() => _pendingSave = SaveDraftCoreAsync();
+
+    async Task FlushDraftAsync()
+    {
+        if (_metadataFields is not null)
+            await _metadataFields.CommitPendingTagAsync();
+        if (_pendingSave is { IsCompleted: false } pending)
+            await pending;
+        if (_saveState == DraftSaveState.Failed)
+            await SaveDraftAsync();
+    }
+
+    async Task<bool> SaveDraftCoreAsync()
+    {
+        if (_draft is null)
+            return false;
+        _saveState = DraftSaveState.Saving;
+        StateHasChanged();
+        var result = await Drafts.SaveAsync(Id, _draft, CancellationToken.None);
+        _saveState = result.Status switch
+        {
+            DraftSaveStatus.Saved => DraftSaveState.Saved,
+            DraftSaveStatus.Conflict => DraftSaveState.Conflict,
+            _ => DraftSaveState.Failed,
+        };
+        Check();
+        StartPreload();
+        return result.Status == DraftSaveStatus.Saved;
+    }
+
+    async Task ReloadLatestAsync()
+    {
+        var opened = await Drafts.OpenAsync(Id, CancellationToken.None);
+        _draft = opened.Draft;
+        IncludeHeldBackFields();
+        _saveState = opened.Save.Status == DraftSaveStatus.Saved ? DraftSaveState.Saved : DraftSaveState.Failed;
+        _queueNotice = null;
+        Check();
+        StartPreload();
+    }
+
+    IReadOnlyDictionary<string, IReadOnlyList<string>> FieldErrors =>
+        _draftProblems.GroupBy(ProblemField).ToDictionary(g => g.Key,
+            g => (IReadOnlyList<string>)g.Select(Text.For).ToArray(), StringComparer.Ordinal);
+
+    string ProblemField(DraftProblem problem) => problem.Kind switch
+    {
+        DraftProblemKind.TitleMissing or DraftProblemKind.TitleTooLong => "title",
+        DraftProblemKind.DateInvalid => "date",
+        DraftProblemKind.FieldInvalid => "field-" + (_draft?.Fields.FindIndex(f => f.Name == problem.Name) ?? -1),
+        DraftProblemKind.NameTooLong => problem.Name switch
+        {
+            "Korrespondent" => "correspondent",
+            "Typ" => "type",
+            _ => "tag",
+        },
+        _ => "title",
+    };
+
+    string FieldHint(string name) => ReviewDrafts.FieldType(name, _context) switch
+    {
+        "monetary" => "123,45 EUR",
+        "date" => "YYYY-MM-DD",
+        _ => "",
+    };
+
+    // The person reviewing is the evidence (docs/design.md, "Review screen").
+    async Task TakeOverAsync(ValueCheck check)
+    {
+        if (_draft is null)
+            return;
+        switch (check.Target.Kind)
+        {
+            case TargetKind.Date:
+                _draft.Date = check.Value;
+                break;
+            case TargetKind.Correspondent:
+                _draft.Correspondent = check.Value;
+                break;
+            case TargetKind.DocumentType:
+                _draft.DocumentType = check.Value;
+                break;
+            case TargetKind.Tag:
+                if (!_draft.Tags.Contains(check.Value))
+                    _draft.Tags.Add(check.Value);
+                _draft.RejectedTags.Remove(check.Value);
+                break;
+            default:
+                var field = _draft.Fields.FirstOrDefault(f => f.Name == check.Target.Name);
+                if (field is null)
+                    _draft.Fields.Add(new DraftField { Name = check.Target.Name, Value = check.Value });
+                else
+                    field.Value = check.Value;
+                break;
+        }
+        await SaveDraftAsync();
+    }
+
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    // Accept & next: one action, never on its own. The navigator commits and accepts only the draft on screen.
+    async Task AcceptAndNextAsync()
+    {
+        // The page needs a signed-in user (fallback policy), so a name is always there.
+        var user = Authentication is null ? null : (await Authentication).User.Identity?.Name;
+        if (string.IsNullOrEmpty(user))
+            return;
+        await AdvanceAsync(draft => Queue.AcceptAndNextAsync(Id, draft, user, CancellationToken.None));
+    }
+
+    // Skip in review; elsewhere (done, failed, scanning) resume the next review.
+    async Task NextAsync()
+    {
+        if (_job is { State: JobState.Review } && _draft is not null)
+            await AdvanceAsync(draft => Queue.SkipAsync(Id, draft, CancellationToken.None));
+        else if (_queue?.NextId is { } next)
+            Navigation.NavigateTo($"jobs/{next}");
+    }
+
+    async Task AdvanceAsync(Func<ReviewDraft, Task<ReviewQueueStep>> step)
+    {
+        if (_draft is not { } draft || _advancing)
+            return;
+        _advancing = true;
+        _queueNotice = null;
+        _commandProblem = null;
+        try
+        {
+            if (_metadataFields is not null)
+                await _metadataFields.CommitPendingTagAsync();
+            if (_pendingSave is { IsCompleted: false } pending)
+                await pending;
+            _saveState = DraftSaveState.Saving;
+            StateHasChanged();
+            var result = await step(draft);
+            _saveState = result.Outcome switch
+            {
+                ReviewQueueOutcome.SaveFailed => DraftSaveState.Failed,
+                ReviewQueueOutcome.Conflict => DraftSaveState.Conflict,
+                _ => DraftSaveState.Saved,
+            };
+            Check();
+            if (result.NextId is { } next)
+                await OpenNextAsync(next);
+            else
+                _queueNotice = result;
+        }
+        finally
+        {
+            _advancing = false;
+        }
+    }
+
+    async Task OpenNextAsync(string next)
+    {
+        if (_preload is { } preload && await preload is { } snapshot && snapshot.Job.Id == next)
+            _adopt = snapshot;
+        _focusTitle = true;
+        Navigation.NavigateTo($"jobs/{next}");
+    }
+
+    async Task SuggestTagsAsync() => Show(await Runner.SuggestTagsAgainAsync(Id, CancellationToken.None));
+
+    // A tagging run can end while the review is open: what it proposes joins the draft as it stands on screen.
+    async Task RefreshProposalAsync()
+    {
+        if (_draft is null || _job is not { State: JobState.Review })
+            return;
+        _proposal = await Processor.ProposalAsync(Id, CancellationToken.None);
+        await TakeInTagsAsync();
+    }
+
+    async Task TakeInTagsAsync()
+    {
+        if (_advancing || _job is not { State: JobState.Review } || _saveState != DraftSaveState.Saved)
+            return;
+        if (_draft?.Offer(_proposal?.Review) == true)
+            await SaveDraftAsync();
+    }
+
+    async Task AnalyseAgainAsync()
+    {
+        _confirmAnalyse = false;
+        Show(await Runner.AnalyseAgainAsync(Id, CancellationToken.None));
+    }
+
+    // Raised on the job runner's thread; the component re-renders on its own dispatcher.
+    void OnJobChanged(object? sender, string jobId)
+    {
+        if (jobId != Id)
+            return;
+        _ = InvokeAsync(async () =>
+        {
+            using var operation = await Gate.EnterAsync(CancellationToken.None);
+            if (ResetCircuit.IsStale)
+                return;
+            // The page may have moved on to the next review meanwhile.
+            if (jobId != Id)
+                return;
+            await ReloadAsync();
+            await RefreshProposalAsync();
+            StateHasChanged();
+        });
+    }
+
+    Task ScanAsync(ScanAction action) => CaptureCommandAsync(() => Runner.ScanAsync(Id, action, CancellationToken.None));
+
+    Task FinishAsync() => CaptureCommandAsync(() => Runner.FinishScanningAsync(Id, CancellationToken.None));
+
+    async Task CaptureCommandAsync(Func<Task<JobCommandResult>> command)
+    {
+        if (ScanControlsDisabled)
+            return;
+        _captureCommand = true;
+        try
+        {
+            Show(await command());
+            await ReloadAsync();
+        }
+        finally
+        {
+            _captureCommand = false;
+        }
+    }
+
+    async Task ProcessAgainAsync() => Show(await Runner.ProcessAgainAsync(Id, CancellationToken.None));
+
+    async Task CancelAsync()
+    {
+        _confirmCancel = false;
+        Show(await Runner.CancelAsync(Id, CancellationToken.None));
+    }
+
+    void Show(JobCommandResult result) => _commandProblem = result == JobCommandResult.Accepted ? null : result;
+
+    public void Dispose()
+    {
+        Events.Changed -= OnJobChanged;
+        _reload.Dispose();
+    }
+
+    enum DraftSaveState
+    {
+        Saving,
+        Saved,
+        Failed,
+        Conflict,
+    }
+}

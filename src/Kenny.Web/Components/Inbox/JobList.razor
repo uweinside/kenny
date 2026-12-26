@@ -1,0 +1,58 @@
+@inject IOptions<KennyOptions> Options
+@inject DateDisplay Dates
+
+<ul class="card divide-y divide-cream-200 p-0">
+    @foreach (var job in Jobs)
+    {
+        <li>
+            <a href="jobs/@job.Id" class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3.5 text-ink-900 no-underline transition hover:bg-lagoon-50 hover:no-underline">
+                <span class="font-semibold">@JobLabel(job)</span>
+                @if (job.Source == JobSource.Scanner)
+                {
+                    <span class="text-ink-500">@job.Scanner</span>
+                }
+                <span class="text-ink-500">@Text.Format(job.Pages == 1 ? "JobList.PageOne" : "JobList.PageMany", job.Pages)</span>
+                @if (job.ExactDuplicate)
+                {
+                    <span class="badge">@Text["JobList.ExactDuplicate"]</span>
+                }
+                @if (job.State == JobState.Done && job.Reviewed is { } reviewed)
+                {
+                    <span class="text-ink-500">@Text.Format("JobList.AcceptedAt", Dates.DateTime(reviewed))</span>
+                }
+                else
+                {
+                    <span class="text-ink-500">@Text.Format("JobList.StartedAt", Dates.DateTime(job.Created))</span>
+                }
+                <span class="ml-auto">
+                    @if (job.ScanProblem is { } scanProblem)
+                    {
+                        <span class="badge">@Text.For(scanProblem)</span>
+                    }
+                    else if (job.ProcessingProblem is { } processingProblem)
+                    {
+                        <span class="badge">@Text.For(processingProblem)</span>
+                    }
+                    else
+                    {
+                        <span class="badge">@Text.For(job.State)</span>
+                    }
+                </span>
+                <span class="text-lagoon-600" aria-hidden="true">→</span>
+            </a>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Job> Jobs { get; set; } = [];
+
+    string PresetLabel(string id) =>
+        Options.Value.Presets.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) is { } preset
+            ? Text.For(preset) : id;
+
+    string JobLabel(Job job) => job.Source == JobSource.Pdf
+        ? job.OriginalFileName ?? Text["JobList.PdfUpload"]
+        : PresetLabel(job.Preset);
+}

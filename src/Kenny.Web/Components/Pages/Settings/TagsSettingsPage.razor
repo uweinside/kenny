@@ -1,0 +1,529 @@
+@page "/settings/tags"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@inject TagStore Store
+@inject TagTrialService Trials
+
+@* The tags and what Kenny knows about them (docs/design.md, "Tags"). The page only shows and collects; TagStore decides. *@
+
+<PageTitle>@Text["Tags.Title"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["Tags.Intro"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+    <div class="grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section class="card" aria-labelledby="tag-list">
+            <h2 id="tag-list">@Text["Tags.List"]</h2>
+            @if (_tags.Count == 0)
+            {
+                <p class="muted mt-3">@Text["Tags.Empty"]</p>
+            }
+            else
+            {
+                <label for="tag-filter" class="sr-only">@Text["Tags.Filter"]</label>
+                <input id="tag-filter" type="search" class="input mt-4 w-full" placeholder="@Text["Tags.Filter"]"
+                       @bind="_filter" @bind:event="oninput" />
+                @if (!Shown.Any())
+                {
+                    <p class="muted mt-3">@Text["Tags.NoMatch"]</p>
+                }
+                <ul class="mt-3 max-h-[70vh] divide-y divide-cream-200 overflow-y-auto">
+                    @foreach (var tag in Shown)
+                    {
+                        var governing = _catalog.Find(tag.Definition.Name);
+                        var track = _tracks.GetValueOrDefault(tag.Id);
+                        <li>
+                            <button type="button" disabled="@(_busy || _trialRunning)" @onclick="() => Choose(tag)"
+                                    aria-current="@(tag.Id == _editing?.Id ? "true" : null)"
+                                    class="flex w-full cursor-pointer flex-wrap items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-cream-100 aria-[current]:bg-lagoon-100">
+                                <span class="max-w-full grow font-semibold">@tag.Definition.Name</span>
+                                <span class="flex max-w-full flex-wrap gap-2">
+                                    @if (tag.Definition.IsYearly)
+                                    {
+                                        <span class="badge">@Text["Tags.Yearly"]</span>
+                                    }
+                                    @if (governing is null)
+                                    {
+                                        <span class="badge tag-NoRule">@Text["Tags.NoRule"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge tag-@(track?.EffectiveMode ?? governing.Mode)">@Text.For(track?.EffectiveMode ?? governing.Mode)</span>
+                                        @if (track?.Demoted == true)
+                                        {
+                                            <span class="badge bg-brick-100! text-brick-700!">@Text["Tags.Demoted"]</span>
+                                        }
+                                    }
+                                </span>
+                                @if (governing is not null && governing.Name != tag.Definition.Name)
+                                {
+                                    <span class="w-full text-sm text-ink-500">@Text.Format("Tags.Follows", governing.Name)</span>
+                                }
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (_importable > 0)
+            {
+                <div class="mt-4 border-t border-cream-200 pt-4">
+                    <button type="button" id="tag-import" class="btn btn-small" disabled="@(_busy || _trialRunning)" @onclick="ImportAsync">@Text.Format("Tags.Import", _importable)</button>
+                    <p class="mt-1 text-sm text-ink-500">@Text["Tags.ImportHint"]</p>
+                </div>
+            }
+            @if (_imported is { } imported)
+            {
+                <p class="alert alert-info mt-4" role="status">@Text.Format("Tags.Imported", imported.Added, imported.Existing)</p>
+            }
+        </section>
+
+        <section class="card @@container md:p-7" aria-labelledby="tag-form">
+            <h2 id="tag-form" tabindex="-1" class="focus-visible:outline-none" @ref="_editorHeading">@(_editing is null ? Text["Tags.Add"] : Text.Format("Tags.Edit", _editing.Definition.Name))</h2>
+            <EditForm Model="_form" OnSubmit="SaveAsync" class="mt-5">
+                <fieldset disabled="@(_busy || _trialRunning)" class="space-y-5">
+                    <div>
+                        <label for="tag-name" class="label">@Text["Tags.Name"]</label>
+                        <InputText id="tag-name" class="input mt-1 block w-full max-w-sm" @bind-Value="_form.Name" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["Tags.NameHint"]</p>
+                    </div>
+                    <div>
+                        <label for="tag-rule" class="label">@Text["Tags.Rule"]</label>
+                        <InputTextArea id="tag-rule" class="input mt-1 w-full resize-y" rows="3" @bind-Value="_form.Rule" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["Tags.RuleHint"]</p>
+                    </div>
+                    <div>
+                        <label for="tag-exclusion" class="label">@Text["Tags.Exclusion"]</label>
+                        <InputTextArea id="tag-exclusion" class="input mt-1 w-full resize-y" rows="2" @bind-Value="_form.Exclusion" />
+                        <p class="mt-1 text-sm text-ink-500">@Text["Tags.ExclusionHint"]</p>
+                    </div>
+
+                    <fieldset>
+                        <legend class="label">@Text["Tags.Subjects"]</legend>
+                        <p class="mt-1 text-sm text-ink-500">@Text["Tags.SubjectsHint"]</p>
+                        @for (var i = 0; i < _form.Subjects.Count; i++)
+                        {
+                            var index = i;
+                            var subject = _form.Subjects[index];
+                            <div class="mt-3 grid items-start gap-3 rounded-xl border border-cream-200 p-3 @@lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+                                <div>
+                                    <label for="@($"tag-subject-name-{index}")" class="label">@Text["Tags.SubjectName"]</label>
+                                    <InputText id="@($"tag-subject-name-{index}")" class="input mt-1 w-full" @bind-Value="subject.Name" />
+                                </div>
+                                <div>
+                                    <label for="@($"tag-subject-terms-{index}")" class="label">@Text["Tags.SubjectTerms"]</label>
+                                    <InputTextArea id="@($"tag-subject-terms-{index}")" class="input mt-1 w-full resize-y" rows="3"
+                                                   @bind-Value="subject.Terms" />
+                                </div>
+                                <button type="button" class="btn btn-small @@lg:mt-7" disabled="@_busy"
+                                        @onclick="() => _form.Subjects.RemoveAt(index)">@Text["Tags.RemoveSubject"]</button>
+                            </div>
+                        }
+                        <button type="button" class="btn btn-small mt-3" disabled="@_busy"
+                                @onclick="() => _form.Subjects.Add(new())">@Text["Tags.AddSubject"]</button>
+                    </fieldset>
+
+                    @if (_form.Subjects.Count > 0)
+                    {
+                        <div>
+                            <label for="tag-reach" class="label">@Text["Tags.Reach"]</label>
+                            <InputSelect id="tag-reach" class="input mt-1 block w-full max-w-sm" @bind-Value="_form.Reach">
+                                @foreach (var reach in Enum.GetValues<TagReach>())
+                                {
+                                    <option value="@reach">@Text.For(reach)</option>
+                                }
+                            </InputSelect>
+                            <p class="mt-1 text-sm text-ink-500">@Text["Tags.ReachHint"]</p>
+                        </div>
+                    }
+
+                    <div>
+                        <label for="tag-mode" class="label">@Text["Tags.Mode"]</label>
+                        <InputSelect id="tag-mode" class="input mt-1 block w-full max-w-sm" @bind-Value="Mode" disabled="@IsStatusTag">
+                            @foreach (var mode in Enum.GetValues<TagMode>())
+                            {
+                                <option value="@mode">@Text.For(mode)</option>
+                            }
+                        </InputSelect>
+                        <p class="mt-1 text-sm text-ink-500">@(IsStatusTag ? Text["Tags.StatusTagHint"] : Text["Tags.ModeHint"])</p>
+                    </div>
+                    @if (_editing is not null && _tracks.GetValueOrDefault(_editing.Id) is { } track)
+                    {
+                        <section class="rounded-xl border border-cream-200 bg-cream-50 p-4" aria-labelledby="tag-record">
+                            <h3 id="tag-record" class="font-semibold">@Text["Tags.TrackRecord"]</h3>
+                            <p class="mt-1 text-sm text-ink-500">@Text["Tags.TrackWindow"]</p>
+                            <dl class="mt-3 grid grid-cols-2 gap-3 text-sm @@lg:grid-cols-3 @@xl:grid-cols-5">
+                                <div><dt class="text-ink-500">@Text["Tags.PrefillKept"]</dt><dd class="font-semibold">@track.PrefillKept</dd></div>
+                                <div><dt class="text-ink-500">@Text["Tags.PrefillRemoved"]</dt><dd class="font-semibold">@track.PrefillRemoved</dd></div>
+                                <div><dt class="text-ink-500">@Text["Tags.SuggestKept"]</dt><dd class="font-semibold">@track.SuggestKept</dd></div>
+                                <div><dt class="text-ink-500">@Text["Tags.SuggestRemoved"]</dt><dd class="font-semibold">@track.SuggestRemoved</dd></div>
+                                <div><dt class="text-ink-500">@Text["Tags.AddedByHand"]</dt><dd class="font-semibold">@track.AddedByHand</dd></div>
+                            </dl>
+                            @if (track.Demoted)
+                            {
+                                <p class="alert alert-warn mt-4" role="status">
+                                    @Text.Format("Tags.DemotionReason", track.PrefillProposals, TextFormatRate(track.PrefillRemovalRate))
+                                </p>
+                            }
+                            @if (track.Disagreements.Count > 0)
+                            {
+                                <h4 class="mt-4 font-semibold">@Text["Tags.Disagreements"]</h4>
+                                <ul class="mt-2 list-inside list-disc text-sm">
+                                    @foreach (var disagreement in track.Disagreements)
+                                    {
+                                        <li>
+                                            <a href="/archive/@disagreement.DocumentId">@disagreement.Title</a>
+                                            <span class="text-ink-500"> · @Text[disagreement.Outcome == TagTrackOutcome.Removed ? "Tags.OutcomeRemoved" : "Tags.OutcomeAdded"]</span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </section>
+                    }
+                </fieldset>
+
+                @if (_trialRunning)
+                {
+                    <p class="alert alert-info mt-6 flex items-center gap-2" role="status">
+                        <span class="spinner"></span>@Text["Tags.TrialRunning"]
+                        <button type="button" class="btn btn-small ml-auto" @onclick="CancelTrialPlan">@Text["Tags.TrialCancel"]</button>
+                    </p>
+                }
+                else if (_trialPlan is { } plan)
+                {
+                    <section class="alert alert-warn mt-6" aria-labelledby="trial-plan">
+                        <h3 id="trial-plan" class="font-semibold">@Text["Tags.TrialReady"]</h3>
+                        <p class="mt-1 text-sm">
+                            @Text.Format("Tags.TrialPlan", plan.Count, plan.WithTag, plan.WithoutTag, Text.Usd(plan.EstimatedCostUsd))
+                        </p>
+                        <p class="mt-1 text-sm">@Text["Tags.TrialPrivacy"]</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="RunTrialAsync">@Text["Tags.TrialRun"]</button>
+                            <button type="button" class="btn" disabled="@_busy" @onclick="CancelTrialPlan">@Text["Common.Cancel"]</button>
+                        </div>
+                    </section>
+                }
+                else if (_trialResult is { } trial)
+                {
+                    <section class="mt-6" aria-labelledby="trial-results">
+                        <h3 id="trial-results" class="font-semibold">@Text["Tags.TrialResults"]</h3>
+                        @if (trial.Problem is { } trialProblem)
+                        {
+                            <p class="alert alert-problem mt-3" role="alert">@Text.For(trialProblem)</p>
+                        }
+                        else
+                        {
+                            <p class="alert alert-info mt-3" role="status">
+                                @Text.Format("Tags.TrialDone", trial.Items.Count, trial.Requests, Text.Usd(trial.ActualCostUsd))
+                            </p>
+                            @foreach (var group in trial.Items.GroupBy(item => item.Outcome).OrderBy(group => group.Key))
+                            {
+                                <h4 class="mt-4 font-semibold">@Text.For(group.Key)</h4>
+                                <ul class="mt-2 space-y-2">
+                                    @foreach (var item in group)
+                                    {
+                                        <li class="rounded-lg bg-cream-100 p-3 text-sm">
+                                            <a href="/archive/@item.DocumentId">@item.Title</a>
+                                            <span class="text-ink-500"> · @(item.HasTag ? Text["Tags.TrialHasTag"] : Text["Tags.TrialNoTag"])</span>
+                                            <p class="mt-1">@item.Reason</p>
+                                            @if (item.Quote.Length > 0)
+                                            {
+                                                <q class="mt-1 block text-ink-500">@item.Quote</q>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        }
+                    </section>
+                }
+                @if (_problem is { } problem)
+                {
+                    <p class="alert alert-problem mt-6" role="alert">@Text.For(problem)</p>
+                }
+                else if (_done is { } done)
+                {
+                    <p class="alert alert-info mt-6" role="status">@Text[done]</p>
+                }
+
+                <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-cream-200 pt-5">
+                    <button type="submit" class="btn btn-primary" disabled="@(_busy || _trialRunning)">@(_busy ? Text["Common.Saving"] : Text["Common.Save"])</button>
+                    <button type="button" id="tag-try-rule" class="btn" disabled="@(_busy || _trialRunning)" @onclick="PrepareTrialAsync">@Text["Tags.TryRule"]</button>
+                    <button type="button" class="btn" disabled="@(_busy || _trialRunning)" @onclick="New">@Text["Tags.Add"]</button>
+                    @if (_editing is not null)
+                    {
+                        @if (_confirmRemove)
+                        {
+                            <span class="ml-auto text-sm">@Text["Tags.ConfirmRemove"]</span>
+                            <button type="button" id="tag-remove-confirm" class="btn btn-danger" disabled="@(_busy || _trialRunning)" @onclick="RemoveAsync">@Text["Tags.Remove"]</button>
+                            <button type="button" class="btn" disabled="@(_busy || _trialRunning)" @onclick="() => _confirmRemove = false">@Text["Common.Cancel"]</button>
+                        }
+                        else
+                        {
+                            <button type="button" id="tag-remove" class="btn btn-danger ml-auto" disabled="@(_busy || _trialRunning)" @onclick="() => _confirmRemove = true">@Text["Tags.Remove"]</button>
+                        }
+                    }
+                </div>
+            </EditForm>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    IReadOnlyList<TagRecord> _tags = [];
+    IReadOnlyDictionary<int, TagTrackRecord> _tracks = new Dictionary<int, TagTrackRecord>();
+    TagCatalog _catalog = TagCatalog.Empty;
+    TagRecord? _editing;
+    TagForm _form = new();
+    string _filter = "";
+    TagProblem? _problem;
+    string? _done;
+    TagTrialPlan? _trialPlan;
+    TagTrialResult? _trialResult;
+    CancellationTokenSource? _trialCancellation;
+    bool _trialRunning;
+    TagImportResult? _imported;
+    int _importable;
+    bool _confirmRemove;
+    bool _busy;
+    ElementReference _editorHeading;
+    bool _focusEditorHeading;
+
+    IEnumerable<TagRecord> Shown => _filter.Trim().Length == 0
+        ? _tags
+        : _tags.Where(tag => tag.Definition.Name.Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    bool IsStatusTag => TagDefinition.StatusTags.Contains(_form.Name.Trim());
+
+    // A status tag shows the mode it always has.
+    TagMode Mode
+    {
+        get => IsStatusTag ? TagMode.Manual : _form.Mode;
+        set => _form.Mode = value;
+    }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusEditorHeading)
+        {
+            _focusEditorHeading = false;
+            await _editorHeading.FocusAsync();
+        }
+    }
+
+    async Task LoadAsync()
+    {
+        _tags = await Store.ListAsync(CancellationToken.None);
+        _catalog = new TagCatalog(_tags.Select(tag => tag.Definition));
+        _importable = await Store.ImportableAsync(CancellationToken.None);
+        var state = Authentication is null ? null : await Authentication;
+        _tracks = (await Store.TracksAsync(state is null ? null : KennyClaims.SignedIn(state.User), CancellationToken.None))
+            .ToDictionary(track => track.TagId);
+    }
+
+    void New()
+    {
+        _editing = null;
+        _form = new();
+        Clear();
+    }
+
+    void Choose(TagRecord tag)
+    {
+        Edit(tag);
+        _focusEditorHeading = true;
+    }
+
+    void Edit(TagRecord tag)
+    {
+        _editing = tag;
+        _form = TagForm.From(tag.Definition);
+        Clear();
+    }
+
+    void Clear()
+    {
+        _problem = null;
+        _done = null;
+        _imported = null;
+        _confirmRemove = false;
+        ClearTrial();
+    }
+
+    void ClearTrial()
+    {
+        _trialPlan = null;
+        _trialResult = null;
+    }
+
+    async Task SaveAsync()
+    {
+        Clear();
+        _busy = true;
+        try
+        {
+            var result = await Store.SaveAsync(new TagDraft(_editing?.Id, _editing?.Snapshot, _form.ToDefinition()), CancellationToken.None);
+            _problem = result.Problem;
+            if (!result.Saved)
+                return;
+            await LoadAsync();
+            if (_tags.FirstOrDefault(tag => tag.Id == result.Id) is { } saved)
+                Edit(saved);
+            else
+                New();
+            _done = "Tags.Saved";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The form keeps what is being typed: an import only adds other tags.
+    async Task ImportAsync()
+    {
+        _busy = true;
+        try
+        {
+            _imported = await Store.ImportContextRulesAsync(CancellationToken.None);
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task PrepareTrialAsync()
+    {
+        _busy = true;
+        ClearTrial();
+        try
+        {
+            var state = Authentication is null ? null : await Authentication;
+            var prepared = await Trials.PrepareAsync(
+                _form.ToDefinition(), state is null ? null : KennyClaims.SignedIn(state.User), CancellationToken.None);
+            _trialPlan = prepared.Plan;
+            _problem = prepared.DefinitionProblem;
+            if (prepared.Plan is null && prepared.DefinitionProblem is null)
+                _trialResult = new(prepared.Problem, [], 0, 0);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task RunTrialAsync()
+    {
+        if (_trialPlan is not { } plan)
+            return;
+        _trialRunning = true;
+        _trialCancellation = new CancellationTokenSource();
+        try
+        {
+            var state = Authentication is null ? null : await Authentication;
+            _trialResult = await Trials.RunAsync(plan, _form.ToDefinition(),
+                state is null ? null : KennyClaims.SignedIn(state.User), _trialCancellation.Token);
+            _trialPlan = null;
+        }
+        catch (OperationCanceledException)
+        {
+            _trialResult = new(TagTrialProblem.Cancelled, [], 0, 0);
+            _trialPlan = null;
+        }
+        finally
+        {
+            _trialCancellation.Dispose();
+            _trialCancellation = null;
+            _trialRunning = false;
+        }
+    }
+
+    void CancelTrialPlan()
+    {
+        if (_trialRunning)
+            _trialCancellation?.Cancel();
+        ClearTrial();
+    }
+
+    async Task RemoveAsync()
+    {
+        if (_editing is not { } tag)
+            return;
+        Clear();
+        _busy = true;
+        try
+        {
+            var result = await Store.RemoveAsync(tag.Id, tag.Snapshot, CancellationToken.None);
+            _problem = result.Problem;
+            if (!result.Saved)
+                return;
+            await LoadAsync();
+            New();
+            _done = "Tags.Removed";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _trialCancellation?.Cancel();
+        return ValueTask.CompletedTask;
+    }
+
+    string TextFormatRate(decimal? rate) => rate is { } value
+        ? value.ToString("P0", System.Globalization.CultureInfo.CurrentCulture)
+        : "0%";
+
+    sealed class TagForm
+    {
+        public string Name { get; set; } = "";
+        public string Rule { get; set; } = "";
+        public string Exclusion { get; set; } = "";
+        public TagReach Reach { get; set; }
+        public TagMode Mode { get; set; }
+        public List<SubjectForm> Subjects { get; } = [];
+
+        public static TagForm From(TagDefinition definition)
+        {
+            var form = new TagForm
+            {
+                Name = definition.Name,
+                Rule = definition.Rule,
+                Exclusion = definition.Exclusion,
+                Reach = definition.Reach,
+                Mode = definition.Mode,
+            };
+            form.Subjects.AddRange(definition.Subjects.Select(subject =>
+                new SubjectForm { Name = subject.Name, Terms = string.Join('\n', subject.Terms) }));
+            return form;
+        }
+
+        public TagDefinition ToDefinition() => new(Name ?? "")
+        {
+            Rule = Rule ?? "",
+            Exclusion = Exclusion ?? "",
+            Reach = Reach,
+            Mode = Mode,
+            Subjects = Subjects.Select(subject => new TagSubject(
+                subject.Name ?? "",
+                (subject.Terms ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))).ToList(),
+        };
+    }
+
+    sealed class SubjectForm
+    {
+        public string Name { get; set; } = "";
+        public string Terms { get; set; } = "";
+    }
+}

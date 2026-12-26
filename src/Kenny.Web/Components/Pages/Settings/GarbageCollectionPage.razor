@@ -1,0 +1,119 @@
+@page "/settings/garbage-collection"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = KennyClaims.AdminRole)]
+@* Not OperationComponentBase: its click handler would hold the operation gate, so the collection could never begin. *@
+@inherits ComponentBase
+@inject TrashCollector Collector
+@inject OperationGate Gate
+@inject ResetCircuit ResetCircuit
+
+<PageTitle>@Text["Navigation.Settings"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["GarbageCollection.Title"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <section class="card max-w-3xl" data-garbage-collection>
+        <h2>@Text["GarbageCollection.Title"]</h2>
+        <p class="mt-4">@Text["GarbageCollection.Intro"]</p>
+        <p class="mt-2">@Text["GarbageCollection.Hint"]</p>
+        @if (_preview is null)
+        {
+            <p class="alert alert-problem mt-4">@Text["GarbageCollection.Unavailable"]</p>
+        }
+        else
+        {
+            <ul class="mt-4 list-disc pl-6" data-garbage-counts>
+                <li>@Text.Format("GarbageCollection.Documents", _preview.Documents)</li>
+                <li>@Text.Format("GarbageCollection.Jobs", _preview.Jobs)</li>
+                <li>@Text.Format("GarbageCollection.Leftovers", _preview.Leftovers)</li>
+            </ul>
+            @if (!_preview.HasWork)
+            {
+                <p class="muted mt-4">@Text["GarbageCollection.Nothing"]</p>
+            }
+            else
+            {
+                <label class="mt-4 block" for="garbage-confirmation">@Text.Format("GarbageCollection.Confirmation", TrashCollector.Confirmation)</label>
+                <input id="garbage-confirmation" class="input mt-2" autocomplete="off" @bind="_confirmation" @bind:event="oninput" />
+                <button type="button" class="btn btn-danger mt-4" data-garbage-run @onclick="RunAsync"
+                        disabled="@(_busy || _confirmation != TrashCollector.Confirmation)">@Text["GarbageCollection.Run"]</button>
+            }
+        }
+        <div class="mt-4">
+            <button type="button" class="btn" @onclick="RefreshAsync" disabled="@_busy">@Text["DevSupport.Refresh"]</button>
+        </div>
+        @if (_result is { } result)
+        {
+            <p class="alert mt-4 @(result.Status == TrashCollectionStatus.Completed ? "alert-info" : "alert-problem")"
+               role="status" data-garbage-result>@ResultText(result)</p>
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    TrashCollectionPreview? _preview;
+    TrashCollectionResult? _result;
+    bool _busy;
+    string _confirmation = "";
+
+    protected override async Task OnInitializedAsync() => await RefreshAsync();
+
+    async Task<SignedInUser?> UserAsync()
+    {
+        var state = Authentication is null ? null : await Authentication;
+        return state is null ? null : KennyClaims.SignedIn(state.User);
+    }
+
+    async Task RefreshAsync()
+    {
+        using var operation = await Gate.EnterAsync(CancellationToken.None);
+        if (ResetCircuit.IsStale)
+            return;
+        _busy = true;
+        try
+        {
+            _preview = await Collector.PreviewAsync(await UserAsync(), CancellationToken.None);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task RunAsync()
+    {
+        if (_busy || _preview is null || ResetCircuit.IsStale)
+            return;
+        _busy = true;
+        _result = null;
+        try
+        {
+            _result = await Collector.RunAsync(await UserAsync(), _confirmation, _preview.Documents,
+                _preview.LatestTrashedAt, CancellationToken.None);
+            if (_result.Status is TrashCollectionStatus.Completed or TrashCollectionStatus.CompletedWithLeftovers)
+                _confirmation = "";
+        }
+        finally
+        {
+            _busy = false;
+        }
+        if (_result.Status != TrashCollectionStatus.Busy)
+            await RefreshAsync();
+    }
+
+    string ResultText(TrashCollectionResult result) => result.Status switch
+    {
+        TrashCollectionStatus.Completed => Text.Format("GarbageCollection.Completed", result.Documents, result.Jobs, result.Files),
+        TrashCollectionStatus.CompletedWithLeftovers => Text.Format("GarbageCollection.CompletedWithLeftovers", result.Documents, result.Jobs, result.Leftovers),
+        TrashCollectionStatus.Busy => Text["GarbageCollection.Busy"],
+        TrashCollectionStatus.Refused => Text["GarbageCollection.Refused"],
+        TrashCollectionStatus.Changed => Text["GarbageCollection.Changed"],
+        _ => Text["GarbageCollection.Failed"],
+    };
+}

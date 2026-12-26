@@ -1,0 +1,65 @@
+{
+  "eigene_namen": ["Erika Mustermann", "Max Mustermann", "Familie Mustermann"],
+  "personen": {
+    "Erika": "Erika Mustermann",
+    "Max": "Max Mustermann",
+    "Lena": "Lena Mustermann"
+  },
+  "haushalte": {
+    "Musterweg": ["Erika", "Max"],
+    "Lindenhof": ["Lena"]
+  },
+  "gemeinschaften": {
+    "Erbengemeinschaft Beispiel": ["Erika", "Lena"]
+  },
+  "personenregel": "Person nur taggen, wenn sie im Dokument direkt betroffen ist.",
+  "immobilien": {
+    "Wohnung Beispielstadt": {
+      "adresse": "Beispielstraße 1, Beispielstadt",
+      "mieter": { "OG": "Hans Beispiel" },
+      "frueher": ["Petra Vormieter"],
+      "eigentuemer": "Erika"
+    },
+    "Garage Musterdorf": {
+      "adresse": "Am Anger 7, Musterdorf",
+      "rolle": "vermietet"
+    }
+  },
+  "immobilienregel": "Immobilie nur taggen, wenn sie im Dokument genannt ist.",
+  "fahrzeuge": {
+    "Familienauto": { "modell": "Beispiel Kombi", "kennzeichen": "B-XY 123" },
+    "Wohnmobil": { "modell": "Reisemobil 600" }
+  },
+  "fahrzeugregel": "Fahrzeug nur bei Kennzeichen oder eindeutigem Modell taggen.",
+  "korrespondenten": {
+    "regel": "Korrespondent ist die Gegenpartei, nie die eigene Seite.",
+    "bankhinweise": {
+      "Beispielbank": ["Beispielbank AG", "BB Direkt"],
+      "Sparkasse Musterstadt": []
+    }
+  },
+  "zielbetrieb": { "titel": "Gegenstand – Zweck/Beschreibung – Gegenpartei" },
+  "tagregeln": {
+    "Versicherung": "Policen und Beitragsrechnungen.",
+    "Fahrzeug": "Dokumente zu einem Fahrzeug.",
+    "Nachlass": "Erbfall, Testament, Erbschein.",
+    "Rechnung": "Nur bei Typ Rechnung.",
+    "Urkunde": "Nur bei Typ Urkunde.",
+    "Nebenkosten JJJJ": "Nebenkostenabrechnung für das Abrechnungsjahr."
+  },
+  "zusatzfelder": {
+    "Rechnungsnummer": "Text",
+    "Rechnungsbetrag": "Geldbetrag",
+    "Umsatzsteuerbetrag": "Geldbetrag",
+    "Kundennummer": "Text",
+    "Vertragsnummer": "Text",
+    "Versicherungsnummer": "Text",
+    "Fälligkeitsdatum": "Datum",
+    "Zahlungsdatum": "Datum",
+    "Vertragsbeginn": "Datum",
+    "Abrechnungszeitraum von": "Datum",
+    "Abrechnungszeitraum bis": "Datum",
+    "Fahrzeugkennzeichen": "Text",
+    "Produkt / Gegenstand": "Text"
+  }
+}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>PDF intake browser fixture</title>
+    <link rel="stylesheet" href="../../../../src/Kenny.Web/wwwroot/app.css">
+</head>
+<body>
+    <section id="pdf-drop-zone">
+        <form id="pdf-intake" action="/pdfs">
+            <input type="hidden" name="__RequestVerificationToken" value="synthetic">
+            <input type="file" name="pdfs" multiple required>
+            <ul id="pdf-intake-files" hidden></ul>
+            <details id="pdf-intake-about" hidden>
+                <summary>About your PDFs</summary>
+                <p>Original files are kept unchanged.</p>
+            </details>
+            <button type="submit" class="btn btn-primary" hidden>Add to inbox</button>
+            <p id="pdf-intake-progress" class="hidden"></p>
+        </form>
+        <div id="pdf-intake-results" class="hidden"></div>
+    </section>
+    <pre id="test-result">Running</pre>
+    <script>
+        const listeners = new Map();
+        window.Blazor = {
+            addEventListener(name, callback) { listeners.set(name, callback); }
+        };
+        let respond;
+        let rejectUpload;
+        window.fetch = () => new Promise((resolve, reject) => {
+            respond = resolve;
+            rejectUpload = reject;
+        });
+        const initiallyHidden = getComputedStyle(document.querySelector("#pdf-intake button[type=submit]")).display === "none";
+    </script>
+    <script src="../../../../src/Kenny.Web/wwwroot/pdf-intake.js"></script>
+    <script>
+      (async () => {
+        const form = document.querySelector("#pdf-intake");
+        const input = form.querySelector("input[type=file]");
+        const button = form.querySelector("button[type=submit]");
+        const list = document.querySelector("#pdf-intake-files");
+        const about = document.querySelector("#pdf-intake-about");
+        const result = document.querySelector("#test-result");
+        const visible = element => getComputedStyle(element).display !== "none";
+        const check = (condition, message) => {
+            if (!condition) throw new Error(message);
+        };
+        const select = (...names) => {
+            const transfer = new DataTransfer();
+            for (const name of names)
+                transfer.items.add(new File(["synthetic"], name, { type: "application/pdf" }));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change"));
+        };
+        const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+        const success = name => ({ fileName: name, problem: null, jobId: "1", exactDuplicate: false });
+        const failure = name => ({ fileName: name, problem: "InvalidPdf", jobId: null });
+        const finish = async items => {
+            respond({ ok: true, json: async () => items });
+            await flush();
+        };
+
+        try {
+            check(initiallyHidden, "The initial markup must hide the action");
+            check(!visible(button), "The empty selection must hide the action");
+            check(!visible(about), "PDF guidance must stay out of the empty upload workflow");
+            select("one.pdf");
+            check(visible(button) && visible(about) && list.children.length === 1,
+                "Selecting a file must show the upload action and guidance");
+            list.querySelector("button").click();
+            check(!visible(button) && !visible(about) && list.children.length === 0,
+                "Removing the last file must hide the action and guidance");
+            select("one.pdf", "two.pdf");
+            listeners.get("enhancedload")();
+            check(visible(button) && list.children.length === 2, "An enhanced update must preserve the selection");
+            form.dispatchEvent(new Event("submit", { cancelable: true }));
+            check(button.disabled, "The action must be disabled while uploading");
+            button.disabled = false;
+            input.disabled = false;
+            listeners.get("enhancedload")();
+            check(button.disabled && input.disabled, "An enhanced update must preserve the upload state");
+            await finish([success("one.pdf"), failure("two.pdf")]);
+            check(visible(button) && list.children.length === 1, "A failed file must remain available for retry");
+            form.dispatchEvent(new Event("submit", { cancelable: true }));
+            await finish([success("two.pdf")]);
+            check(!visible(button) && list.children.length === 0, "A successful upload must hide the action");
+            button.hidden = false;
+            listeners.get("enhancedload")();
+            check(!visible(button), "An enhanced page update must restore the empty selection");
+            select("retry.pdf");
+            form.dispatchEvent(new Event("submit", { cancelable: true }));
+            rejectUpload(new Error("Synthetic network failure"));
+            await flush();
+            check(visible(button) && list.children.length === 1
+                && document.querySelector("#pdf-intake-results [role=alert]"),
+                "An unconfirmed upload must retain the file and show an alert");
+            list.querySelector("button").click();
+            const transfer = new DataTransfer();
+            transfer.items.add(new File(["synthetic"], "dropped.pdf", { type: "application/pdf" }));
+            document.querySelector("#pdf-drop-zone").dispatchEvent(new DragEvent("drop", {
+                bubbles: true, cancelable: true, dataTransfer: transfer
+            }));
+            check(visible(button) && list.children.length === 1, "Dropping a file must show the action");
+            result.textContent = "PASS";
+        } catch (error) {
+            result.textContent = `FAIL: ${error.message}`;
+        }
+      })();
+    </script>
+</body>
+</html>

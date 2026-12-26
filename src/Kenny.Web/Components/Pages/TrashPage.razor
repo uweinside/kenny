@@ -1,0 +1,138 @@
+@page "/trash"
+@rendermode InteractiveServer
+@inject DocumentDeletionService Deletions
+@inject DateDisplay Dates
+
+<PageTitle>@Text["Trash.Title"] – Kenny</PageTitle>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="mb-2 text-sm"><a href="research">← @Text["Navigation.Research"]</a></p>
+        <h1>@Text["Trash.Title"]</h1>
+        <p class="muted mt-1">@Text["Trash.Hint"]</p>
+    </div>
+</div>
+
+@if (_status is { } status)
+{
+    <p class="alert mt-4 @(status == DocumentDeletionStatus.Succeeded ? "alert-info" : "alert-problem")"
+       role="@(status == DocumentDeletionStatus.Succeeded ? "status" : "alert")">@StatusText(status)</p>
+}
+
+@if (!_loaded)
+{
+    <p class="muted mt-6 flex items-center gap-2" role="status"><span class="spinner"></span> @Text["Common.Loading"]</p>
+}
+else if (_documents is null)
+{
+    <p class="alert alert-problem mt-6">@Text["Trash.Unavailable"]</p>
+}
+else if (_documents.Count == 0)
+{
+    <section class="card mt-6 text-center">
+        <img src="@Assets["img/kenny-review.webp"]" alt="" width="512" height="512" class="mx-auto mb-3 size-32" />
+        <h2>@Text["Trash.Empty"]</h2>
+    </section>
+}
+else
+{
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button class="btn btn-small" disabled="@(_busy || _documents.Count == 0)" @onclick="SelectAll">@Text["Trash.SelectAll"]</button>
+        <button class="btn btn-small" disabled="@(_busy || _selected.Count == 0)" @onclick="Clear">@Text["Research.ClearSelection"]</button>
+        <span class="text-sm font-semibold">@Text.Format("Research.SelectedCount", _selected.Count)</span>
+        <button class="btn btn-primary ml-auto" disabled="@(_busy || _selected.Count == 0)" @onclick="RestoreAsync">@Text["Trash.Restore"]</button>
+    </div>
+
+    <ul class="mt-4 space-y-3" aria-label="@Text["Trash.Title"]">
+        @foreach (var document in _documents)
+        {
+            <li class="card flex items-center gap-4">
+                <input type="checkbox" checked="@_selected.Contains(document.Id)" disabled="@_busy"
+                       aria-label="@Text.Format("Research.SelectNamed", document.Title)"
+                       @onchange="() => Toggle(document.Id)" />
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold">@document.Title</p>
+                    <p class="muted mt-1 text-sm">
+                        @(document.Correspondent ?? Text["Research.NoCorrespondent"])
+                        · @(document.DocumentDate is { } date ? date.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : Text["Research.Undated"])
+                        · @Text.Format("Trash.TrashedAt", Dates.DateTime(document.TrashedAt))
+                    </p>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? Authentication { get; set; }
+
+    IReadOnlyList<TrashDocument>? _documents;
+    readonly HashSet<Guid> _selected = [];
+    DocumentDeletionStatus? _status;
+    bool _loaded, _busy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    async Task LoadAsync()
+    {
+        _documents = await Deletions.TrashAsync(await CallerAsync(), CancellationToken.None);
+        _loaded = true;
+        if (_documents is not null)
+            _selected.RemoveWhere(id => _documents.All(document => document.Id != id));
+    }
+
+    void Toggle(Guid id)
+    {
+        if (!_selected.Remove(id))
+            _selected.Add(id);
+    }
+
+    void SelectAll()
+    {
+        _selected.Clear();
+        foreach (var document in _documents ?? [])
+            _selected.Add(document.Id);
+    }
+
+    void Clear()
+    {
+        _selected.Clear();
+        _status = null;
+    }
+
+    async Task RestoreAsync()
+    {
+        if (_busy || _documents is null)
+            return;
+        _busy = true;
+        try
+        {
+            var expected = _documents.Where(document => _selected.Contains(document.Id))
+                .Select(document => new DocumentMutationSelection(document.Id, document.Revision)).ToArray();
+            var result = await Deletions.RestoreAsync(expected, await CallerAsync(), CancellationToken.None);
+            _status = result.Status;
+            if (result.Status == DocumentDeletionStatus.Succeeded)
+                _selected.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task<SignedInUser?> CallerAsync()
+    {
+        var state = Authentication is null ? null : await Authentication;
+        return state is null ? null : KennyClaims.SignedIn(state.User);
+    }
+
+    string StatusText(DocumentDeletionStatus status) => status switch
+    {
+        DocumentDeletionStatus.Succeeded => Text["Trash.Succeeded"],
+        DocumentDeletionStatus.SelectionChanged => Text["Deletion.SelectionChanged"],
+        DocumentDeletionStatus.NotOwned => Text["Deletion.OwnerOnly"],
+        DocumentDeletionStatus.NotTrashed => Text["Deletion.NotTrashed"],
+        _ => Text["Deletion.Unavailable"],
+    };
+}

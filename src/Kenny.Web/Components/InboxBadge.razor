@@ -1,0 +1,7 @@
+@rendermode InteractiveServer
+@inherits InboxObserver
+
+@if (Snapshot is { NeedsYouCount: > 0 } snapshot)
+{
+    <span class="ml-1 rounded-full bg-coral-400 px-1.5 text-xs text-ink-950">@snapshot.NeedsYouCount</span>
+}

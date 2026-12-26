@@ -1,0 +1,33 @@
+{
+  "eigene_namen": ["Max Muster", "Erika Muster", "Familie Muster"],
+  "personenregel": "Person nur taggen, wenn sie direkt betroffen ist, etwa als Empfänger, Versicherte oder Vertragspartner.",
+  "immobilienregel": "Immobilie nur taggen, wenn Adresse, Mieter oder Objekt im Text stehen.",
+  "fahrzeugregel": "Fahrzeug nur taggen, wenn Kennzeichen, Name oder Modell im Text stehen.",
+  "personen": {"Max": "Max Muster", "Erika": "Erika Muster", "Lena": "Lena Muster"},
+  "haushalte": {"Musterweg": ["Max", "Erika", "Lena"]},
+  "gemeinschaften": {"WEG Beispielstraße": "Wohnungseigentümergemeinschaft der Beispielstraße 5"},
+  "immobilien": {
+    "Beispielstraße": {
+      "adresse": "Beispielstraße 5, Musterstadt",
+      "mieter": {"EG": "Hans Beispiel"},
+      "frueher": ["Petra Früher"],
+      "eigentuemer": "Max und Erika"
+    }
+  },
+  "fahrzeuge": {"Familienauto": {"modell": "Beispielwerk Kombi", "kennzeichen": "MU-ST 123"}},
+  "korrespondenten": {
+    "regel": "Korrespondent ist die Gegenpartei, nie die eigene Seite. Rechtsform nur, wenn sie im Dokument steht.",
+    "bankhinweise": {"Beispielbank": ["Beispielbank eG", "BB Online"]}
+  },
+  "zielbetrieb": {"titel": "Typ – Gegenstand – Zeitraum oder Bezug, ohne Gegenpartei und ohne Dokumentnummer"},
+  "tagregeln": {
+    "Steuer JJJJ": "Steuerrelevante Belege des Jahres JJJJ, nur für die betroffene Person.",
+    "Versicherung": "Policen, Beitragsrechnungen und Schadensmeldungen."
+  },
+  "zusatzfelder": {
+    "Rechnungsnummer": "Text",
+    "Rechnungsbetrag": "Geldbetrag",
+    "Fälligkeit": "Datum",
+    "Produkt / Gegenstand": "Text"
+  }
+}

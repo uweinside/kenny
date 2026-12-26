@@ -1,0 +1,237 @@
+name: Self-hosted runner smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omnombuild-smoke-test
+  cancel-in-progress: false
+
+jobs:
+  smoke-test:
+    if: github.repository == 'red-dot-camel/kenny' && github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, linux, x64, omnombuild]
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      KENNY_LIVE_MISTRAL: "0"
+      SMOKE_NAME: kenny-runner-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Verify runner identity and capacity
+        id: runner
+        run: |
+          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+          if [[ "$RUNNER_NAME" != omnombuild || "$RUNNER_OS" != Linux || "$RUNNER_ARCH" != X64 ||
+                "$(uname -m)" != x86_64 || "$(id -u)" == 0 || "$(id -un)" != github-runner ]]; then
+            echo "::error::Expected omnombuild (Linux x86-64) running as the non-root github-runner account."
+            exit 1
+          fi
+          echo "Runner: $RUNNER_NAME ($RUNNER_OS $RUNNER_ARCH)"
+          grep '^PRETTY_NAME=' /etc/os-release
+          uname -sr
+          printf 'Available CPUs: '; nproc
+          free -h
+          df -h -- "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+          install_dir="$HOME/.local/share/kenny-runner/dotnet"
+          mkdir -p -- "$install_dir"
+          test -w "$install_dir"
+          echo "DOTNET_INSTALL_DIR=$install_dir" >> "$GITHUB_ENV"
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/$SMOKE_NAME.XXXXXX")
+          echo "SMOKE_DIR=$smoke_dir" >> "$GITHUB_ENV"
+
+      - name: Check out Kenny
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Provision the SDK from global.json
+        id: setup_dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          skip-lts-prepass: true
+
+      - name: Verify SDK selection
+        id: sdk
+        run: |
+          if [[ "$(command -v dotnet)" != "$DOTNET_INSTALL_DIR/dotnet" ]]; then
+            echo "::error::dotnet is not using the runner-owned SDK installation."
+            exit 1
+          fi
+          # From the checkout, the .NET resolver enforces global.json, including roll-forward.
+          sdk=$(dotnet --version)
+          dotnet --info
+          printf -- '- .NET SDK: %s\n' "$sdk" >> "$SMOKE_DIR/versions.md"
+
+      - name: Restore the Kenny solution from NuGet
+        id: nuget
+        run: |
+          started=$SECONDS
+          # Fetch audit data from the configured sources even when packages are already cached.
+          dotnet restore kenny.slnx --force --no-http-cache -p:NuGetAudit=true -warnaserror:NU1900
+          echo "seconds=$((SECONDS - started))" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Docker Engine, Compose and Buildx
+        id: docker
+        run: |
+          engine=$(docker version --format 'client {{.Client.Version}}, server {{.Server.Version}}')
+          compose=$(docker compose version --short)
+          buildx=$(docker buildx version)
+          printf -- '- Docker Engine: %s\n- Compose: %s\n- Buildx: %s\n' \
+            "$engine" "$compose" "$buildx" | tee -a "$SMOKE_DIR/versions.md"
+
+      - name: Pull and run Alpine and build a minimal image
+        id: buildx
+        run: |
+          docker run --pull=always --rm --name "$SMOKE_NAME-alpine" \
+            --label "kenny.runner-smoke=$SMOKE_NAME" --network none alpine:3.23 /bin/true
+
+          mkdir -- "$SMOKE_DIR/build"
+          printf 'runner smoke test\n' > "$SMOKE_DIR/build/smoke.txt"
+          printf 'FROM scratch\nCOPY smoke.txt /smoke.txt\n' > "$SMOKE_DIR/build/Dockerfile"
+          docker buildx build --builder default --platform linux/amd64 --no-cache --provenance=false \
+            --output "type=docker,dest=$SMOKE_DIR/smoke-image.tar" "$SMOKE_DIR/build"
+          test -s "$SMOKE_DIR/smoke-image.tar"
+
+      - name: Start disposable PostgreSQL and run SELECT 1
+        id: postgres
+        run: |
+          # Use the same image pin as PostgresFixture without starting the development stack.
+          image=$(docker compose -f deploy/dev/compose.yml config --images postgres)
+          docker run --pull=always --detach --name "$SMOKE_NAME-postgres" \
+            --label "kenny.runner-smoke=$SMOKE_NAME" --network none --volume /var/lib/postgresql \
+            -e POSTGRES_USER=kenny -e POSTGRES_DB=kenny -e POSTGRES_PASSWORD=kenny-smoke-test "$image"
+
+          started=$SECONDS
+          ready=false
+          for attempt in {1..30}; do
+            if timeout 5s docker exec "$SMOKE_NAME-postgres" pg_isready \
+                 -h 127.0.0.1 -t 2 -U kenny -d kenny; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::error::PostgreSQL was not ready after $attempt attempts."
+            docker logs --tail 50 "$SMOKE_NAME-postgres"
+            exit 1
+          fi
+
+          result=$(docker exec -e PGPASSWORD=kenny-smoke-test "$SMOKE_NAME-postgres" \
+            psql -X -h 127.0.0.1 -U kenny -d kenny -v ON_ERROR_STOP=1 -Atc 'SELECT 1')
+          test "$result" = 1
+          docker exec "$SMOKE_NAME-postgres" postgres --version |
+            sed 's/^/- /' | tee -a "$SMOKE_DIR/versions.md"
+          echo "seconds=$((SECONDS - started))" >> "$GITHUB_OUTPUT"
+
+      - name: Verify OCR and PDF tools on a synthetic page
+        id: ocr
+        run: |
+          # Ubuntu's enforced Ghostscript profile permits RUNNER_TEMP reads but not PDF writes.
+          ocr_tmp=$(mktemp -d /tmp/kenny-ocr-XXXXXXXX)
+          trap 'rm -r -- "$ocr_tmp"' EXIT
+          export TMPDIR="$ocr_tmp"
+
+          tesseract_info=$(tesseract --version)
+          ocrmypdf_version=$(ocrmypdf --version)
+          gs_version=$(gs --version)
+          pdftotext_info=$(pdftotext -v 2>&1)
+          pdftoppm_info=$(pdftoppm -v 2>&1)
+          printf -- '- %s\n- OCRmyPDF: %s\n- Ghostscript: %s\n- %s\n- %s\n' \
+            "${tesseract_info%%$'\n'*}" "$ocrmypdf_version" "$gs_version" \
+            "${pdftotext_info%%$'\n'*}" "${pdftoppm_info%%$'\n'*}" | tee -a "$SMOKE_DIR/versions.md"
+          languages=$(tesseract --list-langs)
+          grep -Fx deu <<< "$languages"
+          grep -Fx eng <<< "$languages"
+
+          cat > "$ocr_tmp/page.ps" <<'PS'
+          %!PS-Adobe-3.0
+          /Helvetica findfont 32 scalefont setfont
+          72 720 moveto (KENNY RUNNER SMOKE TEST) show
+          showpage
+          PS
+          gs -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite \
+            -sOutputFile="$ocr_tmp/page.pdf" "$ocr_tmp/page.ps"
+          pdftotext "$ocr_tmp/page.pdf" "$ocr_tmp/page.txt"
+          grep -F 'KENNY RUNNER SMOKE TEST' "$ocr_tmp/page.txt"
+          pdftoppm -r 150 -gray -singlefile "$ocr_tmp/page.pdf" "$ocr_tmp/page"
+          tesseract "$ocr_tmp/page.pgm" "$ocr_tmp/ocr" -l eng+deu --psm 6
+          grep -F 'KENNY RUNNER SMOKE TEST' "$ocr_tmp/ocr.txt"
+
+      - name: Test Python release promotion without external services
+        id: python
+        run: |
+          python3 --version | sed 's/^/- /' | tee -a "$SMOKE_DIR/versions.md"
+          python3 -m venv "$SMOKE_DIR/promotion-tools"
+          "$SMOKE_DIR/promotion-tools/bin/pip" install --disable-pip-version-check -r tools/release-promotion-requirements.txt
+          "$SMOKE_DIR/promotion-tools/bin/python" -m unittest discover -s tests -p test_release_promotion.py
+
+      - name: Summarize smoke test results
+        if: always()
+        env:
+          STARTED: ${{ steps.runner.outputs.started }}
+          RESTORE_SECONDS: ${{ steps.nuget.outputs.seconds }}
+          POSTGRES_SECONDS: ${{ steps.postgres.outputs.seconds }}
+        run: |
+          {
+            echo '### Self-hosted runner smoke test'
+            echo
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            echo '| Runner environment | ${{ steps.runner.outcome }} |'
+            echo '| Checkout | ${{ steps.checkout.outcome }} |'
+            echo '| SDK provisioning | ${{ steps.setup_dotnet.outcome }} |'
+            echo '| SDK selection | ${{ steps.sdk.outcome }} |'
+            printf '| NuGet restore | %s%s |\n' '${{ steps.nuget.outcome }}' "${RESTORE_SECONDS:+ (${RESTORE_SECONDS}s)}"
+            echo '| Docker, Compose and Buildx | ${{ steps.docker.outcome }} |'
+            echo '| Container run and image build | ${{ steps.buildx.outcome }} |'
+            printf '| PostgreSQL | %s%s |\n' '${{ steps.postgres.outcome }}' "${POSTGRES_SECONDS:+ (${POSTGRES_SECONDS}s after container start)}"
+            echo '| OCR and PDF tools | ${{ steps.ocr.outcome }} |'
+            echo '| Python promotion tests | ${{ steps.python.outcome }} |'
+            if [[ -n "$STARTED" ]]; then
+              printf '\nElapsed before cleanup: %ss\n' "$(($(date +%s) - STARTED))"
+            fi
+            if [[ -n "${SMOKE_DIR:-}" && -f "$SMOKE_DIR/versions.md" ]]; then
+              printf '\n**Component versions**\n\n'
+              cat "$SMOKE_DIR/versions.md"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up smoke test resources
+        if: always()
+        env:
+          DOCKER_CHECK: ${{ steps.docker.outcome }}
+        run: |
+          status=0
+          if [[ "$DOCKER_CHECK" == success ]]; then
+            if containers=$(docker ps -aq --filter "label=kenny.runner-smoke=$SMOKE_NAME"); then
+              if [[ -n "$containers" ]]; then
+                mapfile -t ids <<< "$containers"
+                docker rm --force --volumes "${ids[@]}" || status=1
+              fi
+            else
+              status=1
+            fi
+          fi
+          if [[ -n "${SMOKE_DIR:-}" ]]; then
+            if [[ "$SMOKE_DIR" == "$RUNNER_TEMP/$SMOKE_NAME".* && -d "$SMOKE_DIR" && ! -L "$SMOKE_DIR" ]]; then
+              rm -r -- "$SMOKE_DIR" || status=1
+            else
+              echo "::error::Refusing to remove an unexpected smoke test directory."
+              status=1
+            fi
+          fi
+          if ((status)); then
+            echo 'Cleanup: **failed**. See step logs.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Cleanup: complete.' >> "$GITHUB_STEP_SUMMARY"

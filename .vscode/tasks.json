@@ -1,0 +1,84 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/kenny.slnx", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary;ForceNoAlign"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "silent", "clear": true }
+    },
+    {
+      "label": "Start database",
+      "detail": "Use the dev-container PostgreSQL service, or start the workstation database",
+      "type": "process",
+      "command": "bash",
+      "args": ["${workspaceFolder}/tools/dev-database.sh", "start"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "Stop database",
+      "type": "process",
+      "command": "bash",
+      "args": ["${workspaceFolder}/tools/dev-database.sh", "stop"],
+      "problemMatcher": []
+    },
+    {
+      // F5 for Kenny: the database must be up before Kenny starts.
+      "label": "start database and build",
+      "dependsOn": ["Start database", "build"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "--solution", "${workspaceFolder}/kenny.slnx"],
+      "problemMatcher": "$msCompile",
+      "group": "test"
+    },
+    {
+      "label": "test (fast, no Docker)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test", "--project", "${workspaceFolder}/tests/Kenny.Tests/Kenny.Tests.csproj",
+        "--", "--filter-not-namespace", "Kenny.Tests.Data", "--filter-not-class", "Kenny.Tests.Live.LiveMistralTests"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "test (namespace)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test", "--project", "${workspaceFolder}/tests/Kenny.Tests/Kenny.Tests.csproj",
+        "--", "--filter-namespace", "${input:testNamespace}*"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "format check",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["format", "${workspaceFolder}/kenny.slnx", "--verify-no-changes"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "watch kenny",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["watch", "--project", "${workspaceFolder}/src/Kenny.Web"],
+      "isBackground": true,
+      "problemMatcher": "$msCompile"
+    }
+  ],
+  "inputs": [
+    { "id": "testNamespace", "type": "promptString", "description": "Test namespace, such as Kenny.Tests.Jobs", "default": "Kenny.Tests.Jobs" }
+  ]
+}

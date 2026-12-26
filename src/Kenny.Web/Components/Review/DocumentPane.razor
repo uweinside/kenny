@@ -1,0 +1,197 @@
+@* The document half of the review (docs/design.md, "Review screen"): the pages, the OCR texts and what the AI proposed,
+   as tabs, so the form beside it stays short. Shows state only; it changes nothing in the job. *@
+
+<section class="@Class flex flex-col rounded-2xl border border-cream-200 bg-white shadow-sm shadow-cream-300/40" aria-label="@Text["DocumentPane.Label"]">
+    <PageViewer Pages="PreviewPages" Page="_page" PageChanged="Show" ShowPages="@(_tab == DocumentTab.Pages)"
+                PdfUrl="@($"jobs/{Job.Id}/document.pdf")" PanelId="@($"panel-{_tab}")" TabId="@($"tab-{_tab}")">
+    <ToolbarContent>
+        @foreach (var tab in Tabs)
+        {
+            var selected = tab == _tab;
+            <button type="button" role="tab" id="tab-@tab" aria-selected="@(selected ? "true" : "false")" aria-controls="panel-@tab"
+                    tabindex="@(selected ? 0 : -1)" @onclick="() => _tab = tab" @onkeydown="TabKey"
+                    class="-mb-px cursor-pointer rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold transition
+                           @(selected ? "border-lagoon-600 text-lagoon-700" : "border-transparent text-ink-500 hover:text-ink-900")">
+                @TabLabel(tab)
+            </button>
+        }
+    </ToolbarContent>
+    <ChildContent>
+        @switch (_tab)
+        {
+            case DocumentTab.Embedded:
+                @TextView(Text["DocumentPane.EmbeddedText"], EmbeddedText, EmbeddedText?.Length ?? 0, 0, PageTextEngine.Embedded)
+                break;
+            case DocumentTab.Mistral:
+                @TextView(Text["DocumentPane.MistralOcr"], MistralText, Job.MistralCharacters, Job.MistralMs, PageTextEngine.Mistral)
+                break;
+            case DocumentTab.Tesseract:
+                @TextView(Text["DocumentPane.TesseractText"], TesseractText, Job.TesseractCharacters, Job.TesseractMs, PageTextEngine.Tesseract)
+                break;
+            case DocumentTab.Checks:
+                @ChecksView()
+                break;
+        }
+    </ChildContent>
+    </PageViewer>
+</section>
+
+@code {
+    /// <summary>The job under review; gives the ID, the OCR figures and the AI's token counts.</summary>
+    [Parameter, EditorRequired]
+    public Job Job { get; set; } = default!;
+
+    /// <summary>The enhanced pages, in order; blank ones are shown dimmed.</summary>
+    [Parameter]
+    public IReadOnlyList<EnhancedPage> Pages { get; set; } = [];
+
+    [Parameter]
+    public string? EmbeddedText { get; set; }
+
+    [Parameter]
+    public string? MistralText { get; set; }
+
+    [Parameter]
+    public string? TesseractText { get; set; }
+
+    [Parameter]
+    public Proposal? Proposal { get; set; }
+
+    /// <summary>Extra classes for the outer box, such as the layout's sticky positioning.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    enum DocumentTab { Pages, Embedded, Mistral, Tesseract, Checks }
+
+    DocumentTab _tab = DocumentTab.Pages;
+    int _page;
+
+    // Mistral's text and the AI's proposal may be missing; their tabs are left out rather than shown empty.
+    List<DocumentTab> Tabs
+    {
+        get
+        {
+            var tabs = new List<DocumentTab> { DocumentTab.Pages };
+            if (EmbeddedText is not null)
+                tabs.Add(DocumentTab.Embedded);
+            if (MistralText is not null)
+                tabs.Add(DocumentTab.Mistral);
+            if (TesseractText is not null)
+                tabs.Add(DocumentTab.Tesseract);
+            if (Proposal is not null)
+                tabs.Add(DocumentTab.Checks);
+            return tabs;
+        }
+    }
+
+    string TabLabel(DocumentTab tab) => tab switch
+    {
+        DocumentTab.Pages => Text["DocumentPane.Pages"],
+        DocumentTab.Embedded => Text["DocumentPane.EmbeddedText"],
+        DocumentTab.Mistral => Text["DocumentPane.MistralText"],
+        DocumentTab.Tesseract => Text["DocumentPane.TesseractText"],
+        _ => Text["DocumentPane.AiChecks"],
+    };
+
+    protected override void OnParametersSet()
+    {
+        // A job analysed again may come back with fewer pages or without a proposal.
+        _page = Math.Clamp(_page, 0, Math.Max(0, Pages.Count - 1));
+        if (!Tabs.Contains(_tab))
+            _tab = DocumentTab.Pages;
+    }
+
+    string Source(EnhancedPage page) => $"jobs/{Job.Id}/enhanced/{page.Number}?v={Job.Updated.UtcTicks}";
+
+    void Show(int index) => _page = Math.Clamp(index, 0, Pages.Count - 1);
+
+    // Arrow keys move between tabs, as the ARIA tabs pattern expects.
+    void TabKey(KeyboardEventArgs e)
+    {
+        var tabs = Tabs;
+        var index = tabs.IndexOf(_tab);
+        if (e.Key == "ArrowRight")
+            _tab = tabs[(index + 1) % tabs.Count];
+        else if (e.Key == "ArrowLeft")
+            _tab = tabs[(index + tabs.Count - 1) % tabs.Count];
+    }
+
+    IReadOnlyList<PreviewPage> PreviewPages =>
+        Pages.Select(p => new PreviewPage(p.Number, p.Number, Source(p), p.Blank, p.Deskewed, p.SkewAngle)).ToArray();
+
+    RenderFragment TextView(string name, string? text, int characters, long milliseconds, PageTextEngine engine) => __builder =>
+    {
+        <p class="flex flex-wrap items-center gap-2 border-b border-cream-100 px-4 py-2 text-sm text-ink-500">
+            <span>@Text.Format("DocumentPane.Statistics", characters, (milliseconds / 1000.0).ToString("0.0", CultureInfo.CurrentCulture))</span>
+            @if ((Job.TextSource ?? PageTextEngine.Tesseract) == engine)
+            {
+                <span class="badge">@Text["DocumentPane.AiReadThis"]</span>
+            }
+        </p>
+        <pre class="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap" aria-label="@Text.Format("DocumentPane.TextLabel", name)">@text</pre>
+    };
+
+    RenderFragment ChecksView() => __builder =>
+    {
+        if (Proposal is not { } proposal)
+            return;
+        var reply = proposal.Reply;
+        var review = proposal.Review;
+        <div class="min-h-0 flex-1 space-y-4 overflow-auto p-5">
+            <dl class="grid grid-cols-1 gap-x-6 gap-y-1 md:grid-cols-[8rem_1fr] md:gap-y-2">
+                <dt class="text-ink-500">@Text["Snapshot.Title"]</dt>
+                <dd>@reply.Title</dd>
+                <dt class="text-ink-500">@Text["Snapshot.Summary"]</dt>
+                <dd>@reply.Summary</dd>
+            </dl>
+            @if (review is { Checks.Count: > 0 })
+            {
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <thead><tr><th>@Text["DocumentPane.ValueFor"]</th><th>@Text["DocumentPane.Value"]</th><th>@Text["DocumentPane.Quotation"]</th><th>@Text["DocumentPane.Result"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var check in review.Checks)
+                        {
+                            <tr>
+                                <td>@Text.For(check.Target)</td>
+                                <td class="font-medium">@check.Value</td>
+                                <td class="text-ink-500 italic">@check.Quote</td>
+                                <td>
+                                    <span class="badge grade-@check.Grade">@Text.For(check.Grade)</span>
+                                    @if (check.Reason is { } reason)
+                                    {
+                                        <span class="mt-1 block text-sm text-ink-500">@Text.For(reason)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (review is not null)
+            {
+                var missing = review.Notes.Where(n => n.Kind == ReviewNoteKind.Missing).Select(n => n.Target).OfType<ReviewTarget>().Select(Text.For).ToList();
+                if (missing.Count > 0)
+                {
+                    <p class="muted">@Text.Format("DocumentPane.NotFound", string.Join(", ", missing))</p>
+                }
+            }
+            else
+            {
+                <p class="muted">@Text["DocumentPane.ChecksNeedContext"]</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(reply.Uncertain))
+            {
+                <p><strong>@Text["DocumentPane.AiDoubts"]</strong> @reply.Uncertain</p>
+            }
+            <p class="text-sm text-ink-400">
+                @Text.Format("DocumentPane.CostStatistics", Job.ChatPromptTokens + Job.ChatCompletionTokens, (Job.ChatMs / 1000.0).ToString("0.0", CultureInfo.CurrentCulture), Job.PromptVersion?.ToString(CultureInfo.InvariantCulture) ?? "")
+                @if (Job.CostMicroUsd > 0)
+                {
+                    <text> · @Text.Format("DocumentPane.EstimatedCost", Text.Usd(Job.CostMicroUsd / 1_000_000m))</text>
+                }
+            </p>
+        </div>
+    };
+}

@@ -1,0 +1,134 @@
+@page "/inbox"
+@page "/inbox/{Section}"
+@rendermode InteractiveServer
+@attribute [StreamRendering]
+@inherits InboxObserver
+
+<PageTitle>@(IsHistory ? Text["Inbox.HistoryTitle"] : Text["Inbox.Title"]) – Kenny</PageTitle>
+
+<div class="mb-8 flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <h1>@(IsHistory ? Text["Inbox.HistoryTitle"] : Text["Inbox.Title"])</h1>
+        <p class="muted mt-1">@(IsHistory ? Text["Inbox.HistoryIntro"] : Text["Inbox.Intro"])</p>
+    </div>
+    @if (!IsHistory && _snapshot?.Next is not null)
+    {
+        <a href="continue" class="btn btn-primary no-underline hover:no-underline">@Text["Inbox.ReviewNextDocument"]</a>
+    }
+</div>
+
+@if (_snapshot is null)
+{
+    <p class="muted flex items-center gap-2" role="status"><span class="spinner text-lagoon-500"></span> @Text["Inbox.Gathering"]</p>
+}
+else if (IsHistory)
+{
+    <section aria-labelledby="history-list">
+        <h2 id="history-list" class="mb-3">@Text["Inbox.AcceptedJobs"]</h2>
+        @if (_snapshot.History.Count == 0)
+        {
+            <div class="card text-ink-700">
+                <span class="mb-3 grid size-14 place-items-center rounded-xl bg-cream-200 text-ink-700" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6" /></svg>
+                </span>
+                <p>@Text["Inbox.NoAcceptedJobs"]</p>
+            </div>
+        }
+        else
+        {
+            <JobList Jobs="_snapshot.History" />
+        }
+    </section>
+}
+else
+{
+    <nav aria-label="@Text["Inbox.Views"]" class="mb-6 flex flex-wrap gap-2">
+        @Tab(Text["Inbox.All"], "inbox", _snapshot.Ready.Count + _snapshot.Working.Count + _snapshot.Recovery.Count, IsAll)
+        @Tab(Text["Inbox.Ready"], "inbox/ready", _snapshot.Ready.Count, IsReady)
+        @Tab(Text["Inbox.Processing"], "inbox/processing", _snapshot.Working.Count, IsWorking)
+        @Tab(Text["Inbox.Attention"], "inbox/attention", _snapshot.Recovery.Count, IsAttention)
+    </nav>
+
+    @if (IsAll && _snapshot.Ready.Count + _snapshot.Working.Count + _snapshot.Recovery.Count == 0)
+    {
+        <div class="card flex flex-col items-center gap-3 py-8 text-center text-ink-700">
+            <img src="@Assets["img/kenny-sleep.webp"]" alt="" width="512" height="512" class="size-36" />
+            <p><strong>@Text["Inbox.CaughtUp"]</strong> @Text["Inbox.NothingWaiting"]</p>
+        </div>
+    }
+    else if (!IsKnown)
+    {
+        <p class="alert alert-problem">@Text["Inbox.UnknownView"] <a href="inbox">@Text["Inbox.OpenAll"]</a>.</p>
+    }
+    else if (IsAll || IsNeedsYou || IsReady)
+    {
+        <section aria-labelledby="ready">
+            <h2 id="ready" class="mb-3">@Text["Inbox.Ready"]</h2>
+            @if (_snapshot.Ready.Count == 0)
+            {
+                <p class="card text-ink-700">@Text["Inbox.NoReady"]</p>
+            }
+            else
+            {
+                <JobList Jobs="_snapshot.Ready" />
+            }
+        </section>
+    }
+
+    @if ((IsAll && _snapshot.Ready.Count + _snapshot.Working.Count + _snapshot.Recovery.Count > 0) || IsWorking)
+    {
+        <section class="mt-8" aria-labelledby="working-list">
+            <h2 id="working-list" class="mb-3">@Text["Inbox.Processing"]</h2>
+            @if (_snapshot.Working.Count == 0)
+            {
+                <p class="card text-ink-700">@Text["Inbox.NothingProcessing"]</p>
+            }
+            else
+            {
+                <JobList Jobs="_snapshot.Working" />
+            }
+        </section>
+    }
+
+    @if ((IsAll && _snapshot.Ready.Count + _snapshot.Working.Count + _snapshot.Recovery.Count > 0) || IsNeedsYou || IsAttention)
+    {
+        <section class="mt-8" aria-labelledby="recovery">
+            <h2 id="recovery" class="mb-3">@Text["Inbox.Attention"]</h2>
+            @if (_snapshot.Recovery.Count == 0)
+            {
+                <p class="card text-ink-700">@Text["Inbox.NoneAttention"]</p>
+            }
+            else
+            {
+                <JobList Jobs="_snapshot.Recovery" />
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter]
+    public string? Section { get; set; }
+
+    JobInboxSnapshot? _snapshot => Snapshot;
+
+    bool IsAll => Section is null or "all";
+    bool IsReady => Section == "ready";
+    bool IsWorking => Section is "processing" or "working";
+    bool IsAttention => Section == "attention";
+    bool IsNeedsYou => Section == "needs-you";
+    bool IsHistory => Section == "history";
+    bool IsKnown => IsAll || IsReady || IsWorking || IsAttention || IsNeedsYou;
+
+    RenderFragment Tab(string label, string href, int count, bool active) => __builder =>
+    {
+        <a href="@href" aria-current="@(active ? "page" : null)"
+           class="rounded-lg px-3 py-2 font-semibold no-underline hover:no-underline @(active ? "bg-lagoon-600 text-white" : "bg-white text-ink-700 hover:bg-lagoon-50")">
+            @label
+            @if (count > 0)
+            {
+                <span class="ml-1 rounded-full bg-cream-200 px-2 text-sm text-ink-900">@count</span>
+            }
+        </a>
+    };
+}

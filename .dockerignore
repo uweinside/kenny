@@ -1,0 +1,25 @@
+# Allowlist: only what the Dockerfile copies reaches the build context, so local data and secrets cannot slip into an image.
+*
+!.editorconfig
+!global.json
+!VERSION
+!Directory.Build.props
+!Directory.Packages.props
+!src/Kenny.Core
+!src/Kenny.Web
+!deploy/healthcheck.sh
+!deploy/kenny.sh
+!deploy/smoke-test.sh
+
+# Build output, private development data and machine settings inside the allowed folders.
+**/bin
+**/obj
+**/.env*
+**/*.token
+**/context.json
+**/secrets
+src/Kenny.Web/data
+src/Kenny.Web/appsettings.Local.json
+src/Kenny.Web/appsettings.Development.json
+# Rebuilt by Tailwind; a stale copy would be kept.
+src/Kenny.Web/wwwroot/app.css

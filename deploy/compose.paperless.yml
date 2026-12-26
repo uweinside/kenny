@@ -1,0 +1,20 @@
+# Optional: joins Kenny to the Paperless network for the later one-time import. Production does not need it.
+#   docker compose -f docker-compose.yml -f compose.paperless.yml up -d
+services:
+  kenny:
+    environment:
+      Kenny__Paperless__Url: http://webserver:8000
+      Kenny__Paperless__TokenFile: /run/secrets/paperless_token
+    secrets:
+      - paperless_token
+    networks:
+      - paperless
+
+secrets:
+  paperless_token:
+    file: ${KENNY_DIR:-/volume1/docker/kenny}/secrets/paperless_token
+
+networks:
+  paperless:
+    external: true
+    name: ${PAPERLESS_NETWORK:-paperless_default}

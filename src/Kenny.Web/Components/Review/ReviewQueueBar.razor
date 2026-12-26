@@ -1,0 +1,112 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<nav aria-label="@Text["Queue.Label"]" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-cream-100 px-4 py-2 text-sm text-ink-700">
+    @if (InReview && Position?.Index is { } index)
+    {
+        <span class="font-semibold text-ink-900">@Text.Format("Queue.Position", index, Position.Count)</span>
+    }
+    else if (Position is { Count: > 0 } waiting)
+    {
+        <span class="font-semibold text-ink-900">@Text.Format("Queue.Ready", waiting.Count)</span>
+    }
+    else
+    {
+        <span>@Text["Queue.Empty"]</span>
+    }
+    @if (Position is { RecoveryCount: > 0 } recovery)
+    {
+        <a href="inbox/needs-you" class="font-semibold text-brick-700">@Text.Format(recovery.RecoveryCount == 1 ? "Queue.RecoveryOne" : "Queue.RecoveryMany", recovery.RecoveryCount)</a>
+    }
+    <span class="ml-auto flex flex-wrap items-center gap-3">
+        @if (InReview)
+        {
+            <span class="hidden md:inline"><kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> @Text["Queue.AcceptNextShortcut"]</span>
+            <button type="button" class="btn btn-small" disabled="@(Busy || Position?.NextId is null)" aria-keyshortcuts="Alt+N"
+                    title="@Text["Queue.SkipTitle"]" @onclick="NextAsync">
+                @Text["Queue.Skip"] <kbd class="kbd">Alt+N</kbd>
+            </button>
+        }
+        else if (Position?.NextId is not null)
+        {
+            <button type="button" class="btn btn-small btn-primary" disabled="@Busy" aria-keyshortcuts="Alt+N" @onclick="NextAsync">
+                @Text["Queue.ReviewNext"] <kbd class="kbd">Alt+N</kbd>
+            </button>
+        }
+    </span>
+</nav>
+
+@code {
+    /// <summary>Where the shown job stands in the queue; null while loading.</summary>
+    [Parameter]
+    public ReviewQueuePosition? Position { get; set; }
+
+    /// <summary>True while the shown job is in review: <kbd>Alt+N</kbd> skips it. Otherwise it resumes the next review.</summary>
+    [Parameter]
+    public bool InReview { get; set; }
+
+    /// <summary>True while the page commits a draft or moves on; shortcuts wait rather than queue up.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary><kbd>Ctrl+Enter</kbd> (or <kbd>⌘+Enter</kbd>) in review. Never raised on its own.</summary>
+    [Parameter]
+    public EventCallback OnAcceptNext { get; set; }
+
+    /// <summary>Skip in review, or resume the next review elsewhere (button or <kbd>Alt+N</kbd>).</summary>
+    [Parameter]
+    public EventCallback OnNext { get; set; }
+
+    /// <summary>Flushes the current review draft without accepting it.</summary>
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    DotNetObjectReference<ReviewQueueBar>? _self;
+    IJSObjectReference? _module;
+
+    /// <summary>Called by the keyboard module after it has committed the focused field.</summary>
+    [JSInvokable]
+    public async Task Shortcut(string action)
+    {
+        if (Busy)
+            return;
+        if (action == "save" && InReview)
+            await OnSave.InvokeAsync();
+        else if (action == "accept-next" && InReview)
+            await OnAcceptNext.InvokeAsync();
+        else if (action == "next")
+            await NextAsync();
+    }
+
+    async Task NextAsync()
+    {
+        if (!Busy && Position?.NextId is not null)
+            await OnNext.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Review/ReviewQueueBar.razor.js"]);
+        await _module.InvokeVoidAsync("register", _self);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("unregister");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the browser's listener with the page.
+        }
+        _self?.Dispose();
+    }
+}

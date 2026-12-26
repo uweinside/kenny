@@ -1,0 +1,42 @@
+# PostgreSQL with pgvector for local development (docs/design.md, "Development loop").
+# Not for the NAS: deploy/docker-compose.yml is the deployment template.
+#
+#   start:  docker compose -f deploy/dev/compose.yml up -d --wait
+#   stop:   docker compose -f deploy/dev/compose.yml down
+#   reset:  docker compose -f deploy/dev/compose.yml down -v   (deletes all data)
+#   psql:   docker compose -f deploy/dev/compose.yml exec postgres psql -U kenny
+#
+# The password is read from ~/.config/kenny/postgres_password (mode 600), never from Git.
+name: kenny-dev
+
+services:
+  postgres:
+    # Pinned by version and digest (the multi-arch index), like the Tailwind CLI.
+    # The tests use the same image; change both together.
+    image: pgvector/pgvector:1.0.0-pg19-trixie@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kenny
+      POSTGRES_USER: kenny
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      # Loopback only, and 5433 so a PostgreSQL already running on the workstation does not clash.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # From PostgreSQL 18 on, the image keeps its data in a versioned folder below this path.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kenny", "-d", "kenny"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+secrets:
+  postgres_password:
+    file: ${HOME}/.config/kenny/postgres_password
+
+volumes:
+  postgres-data:

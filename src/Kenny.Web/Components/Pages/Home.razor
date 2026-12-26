@@ -1,0 +1,233 @@
+@page "/"
+@inject IOptionsMonitor<KennyOptions> Options
+@inject ScannerProbe Probe
+@inject JobStore Store
+
+<PageTitle>@Text["Home.Title"] – Kenny</PageTitle>
+
+<div class="mb-8">
+    <h1 class="text-3xl md:text-4xl">@Text["Home.Heading"]</h1>
+</div>
+
+@if (_problem is { } problem)
+{
+    <p class="alert alert-problem mb-6" role="alert">@Text.For(problem)</p>
+}
+
+<div class="grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-y-0">
+    <section class="card flex h-full flex-col md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0" aria-labelledby="scan-paper">
+        <img src="@Assets["img/kenny-scan.webp"]" alt="" width="896" height="512" class="mb-5 h-48 w-full rounded-xl bg-sage-100 object-contain p-3 sm:h-52" />
+        <h2 id="scan-paper" class="text-2xl">@Text["Home.Scan"]</h2>
+        <p class="muted mt-2">@Text["Home.ScanHint"]</p>
+
+        @if (_results is null)
+        {
+            <p class="muted mt-4" role="status">@Text["Home.CheckingScanners"]</p>
+        }
+        else if (_selection is { } selected)
+        {
+            <p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-700">
+                @if (selected.Scanner.Status is { } status)
+                {
+                    <span class="size-2.5 rounded-full @StatusDot(status.State)" aria-hidden="true"></span>
+                    <span>@Text.For(StatusFor(status, selected.Preset.Preset.Mode)) · @selected.Scanner.Scanner.Name</span>
+                }
+                else
+                {
+                    <span>@Text.Format("Home.ScannerUnavailable", selected.Scanner.Scanner.Name)</span>
+                }
+            </p>
+        }
+        else if (_results.Count == 0)
+        {
+            <p class="alert alert-info mt-4">@Text["Home.NoScanners"]</p>
+        }
+        else if (_results.All(result => result.Failure == ProbeFailure.Unreachable))
+        {
+            <p class="alert alert-problem mt-4">@Text["Home.ScannerUnreachable"]</p>
+        }
+        else if (_results.All(result => result.Failure is not null))
+        {
+            <p class="alert alert-problem mt-4">@Text["Home.ScannerCheckFailed"]</p>
+        }
+        else
+        {
+            <p class="muted mt-4">@Text["Home.ChooseScanner"]</p>
+        }
+
+        <div class="pt-6">
+            <div class="flex flex-col items-start gap-3">
+                @if (_selection is { } activeSelection)
+                {
+                    <form method="post" action="jobs">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="scanner" value="@activeSelection.Scanner.Scanner.Name" />
+                        <input type="hidden" name="preset" value="@activeSelection.Preset.Preset.Id" />
+                        <button type="submit" class="btn btn-primary min-h-11">@ScanLabel(activeSelection.Preset.Preset.Mode)</button>
+                    </form>
+                }
+                else if (_results is { Count: 0 })
+                {
+                    <a class="font-semibold text-lagoon-700" href="settings/scanners">@Text["ScannerSettings.Open"]</a>
+                }
+                @if (_results is not null && _results.Count > 0)
+                {
+                    <details class="min-w-0" open="@(_selection is null)">
+                        <summary class="cursor-pointer font-semibold text-lagoon-700">@Text["Home.ScanOptions"]</summary>
+                        <div class="mt-3 space-y-4">
+                            @foreach (var result in _results)
+                            {
+                                <section class="rounded-xl border border-cream-200 p-4">
+                                    <h3>@result.Scanner.Name</h3>
+                                    @if (result.Capabilities is { } capabilities)
+                                    {
+                                        <p class="muted text-sm">@capabilities.MakeAndModel</p>
+                                    }
+                                    @if (result.Failure is { } failure)
+                                    {
+                                        <p class="mt-2 text-sm text-brick-700">@Text.For(failure)</p>
+                                    }
+                                    else
+                                    {
+                                        <ul class="mt-2 divide-y divide-cream-200">
+                                            @foreach (var check in result.Presets)
+                                            {
+                                                <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                                                    <span class="text-sm">@Text.For(check.Preset)</span>
+                                                    @if (check.Problem is { } presetProblem)
+                                                    {
+                                                        <span class="text-sm text-ink-500">@Text.For(presetProblem)</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <form method="post" action="jobs">
+                                                            <AntiforgeryToken />
+                                                            <input type="hidden" name="scanner" value="@result.Scanner.Name" />
+                                                            <input type="hidden" name="preset" value="@check.Preset.Id" />
+                                                            <button type="submit" class="btn btn-small min-h-11">@ScanLabel(check.Preset.Mode)</button>
+                                                        </form>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                </section>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section id="pdf-drop-zone" class="card flex h-full flex-col md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0" aria-labelledby="upload-pdfs">
+        <img src="@Assets["img/kenny-upload.webp"]" alt="" width="896" height="512" class="mb-5 h-48 w-full rounded-xl bg-coral-100 object-contain p-3 sm:h-52" />
+        <h2 id="upload-pdfs" class="text-2xl">@Text["Home.Upload"]</h2>
+        <p class="muted mt-2">@Text["Home.UploadHint"]</p>
+        <div class="hidden md:block" aria-hidden="true"></div>
+        <div class="pt-6">
+            <form id="pdf-intake" method="post" action="pdfs" enctype="multipart/form-data" novalidate
+                  data-invalid-file="@Text["Home.InvalidPdfFile"]"
+                  data-uploading="@Text["Home.Uploading"]"
+                  data-upload-failed="@Text["Home.UploadFailed"]"
+                  data-upload-result-one="@Text["Home.UploadResultOne"]"
+                  data-upload-result-many="@Text["Home.UploadResultMany"]"
+                  data-remove-file="@Text["Home.RemoveFile"]"
+                  data-review-now="@Text["Home.ReviewNow"]"
+                  data-duplicate-added="@Text["Home.DuplicateAdded"]"
+                  data-added-to-inbox="@Text["Home.AddedToInbox"]"
+                  data-open-document="@Text["Home.OpenDocument"]"
+                  data-remove="@Text["Home.Remove"]"
+                  data-problem-no-file="@Text["Home.Problem.NoFile"]"
+                  data-problem-not-pdf="@Text["Home.Problem.NotPdf"]"
+                  data-problem-too-large="@Text["Home.Problem.TooLarge"]"
+                  data-problem-too-many-files="@Text["Home.Problem.TooManyFiles"]"
+                  data-problem-too-many-pages="@Text["Home.Problem.TooManyPages"]"
+                  data-problem-invalid-pdf="@Text["Home.Problem.InvalidPdf"]"
+                  data-problem-tool-missing="@Text["Home.Problem.ToolMissing"]"
+                  data-problem-error="@Text["Home.Problem.Error"]">
+                <AntiforgeryToken />
+                <label class="btn btn-primary min-h-11 focus-within:ring-2 focus-within:ring-lagoon-400">
+                    @Text["Home.ChoosePdfs"]
+                    <input class="sr-only" type="file" name="pdfs" accept=".pdf,application/pdf" multiple />
+                </label>
+                <ul id="pdf-intake-files" class="mt-3 space-y-2" aria-label="@Text["Home.SelectedPdfs"]" aria-live="polite" hidden></ul>
+                <details id="pdf-intake-about" class="mt-3 text-sm text-ink-500" hidden>
+                    <summary class="cursor-pointer">@Text["Home.AboutPdfs"]</summary>
+                    <p class="mt-1">@Text["Home.PdfOriginalsHint"]</p>
+                </details>
+                <button type="submit" class="btn btn-primary mt-3 min-h-11" hidden>@Text["Home.AddToInbox"]</button>
+                <noscript><button type="submit" class="btn btn-primary mt-3 min-h-11">@Text["Home.AddToInbox"]</button></noscript>
+                <p id="pdf-intake-progress" class="muted mt-2 hidden" role="status"></p>
+            </form>
+            <div id="pdf-intake-results" class="mt-4 hidden" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <section class="card flex h-full flex-col md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0" aria-labelledby="research-documents">
+        <img src="@Assets["img/kenny-research.webp"]" alt="" width="896" height="512" class="mb-5 h-48 w-full rounded-xl bg-lilac-100 object-contain p-3 sm:h-52" />
+        <h2 id="research-documents" class="text-2xl">@Text["Navigation.Research"]</h2>
+        <p class="muted mt-2">@Text["Home.ResearchHint"]</p>
+        <div class="hidden md:block" aria-hidden="true"></div>
+        <div class="pt-6">
+            <a class="btn btn-primary min-h-11 no-underline hover:no-underline" href="research">@Text["Home.SearchArchive"]</a>
+        </div>
+    </section>
+</div>
+
+<HomeActivity />
+
+@code {
+    [SupplyParameterFromQuery(Name = "problem")]
+    string? Problem { get; set; }
+
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    JobCommandResult? _problem;
+    List<ScannerProbeResult>? _results;
+    (ScannerProbeResult Scanner, PresetCheck Preset)? _selection;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _problem = Enum.TryParse<JobCommandResult>(Problem, out var p) && p != JobCommandResult.Accepted ? p : null;
+        var options = Options.CurrentValue;
+        _results = [.. await Task.WhenAll(options.Scanners.Select(s => Probe.ProbeAsync(s, options.Presets, CancellationToken.None)))];
+        var choices = _results.Where(r => r.Failure is null)
+            .SelectMany(scanner => scanner.Presets.Where(p => p.Problem is null).Select(preset => (Scanner: scanner, Preset: preset)))
+            .ToList();
+        if (Authentication is not null && (await Authentication).User.Identity?.Name is { } user
+            && await Store.LastCaptureAsync(user, CancellationToken.None) is { } last)
+        {
+            foreach (var choice in choices)
+            {
+                if (string.Equals(choice.Scanner.Scanner.Name, last.Scanner, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(choice.Preset.Preset.Id, last.Preset, StringComparison.OrdinalIgnoreCase))
+                {
+                    _selection = choice;
+                    break;
+                }
+            }
+        }
+        if (_selection is null && choices.Count == 1)
+            _selection = choices[0];
+    }
+
+    string ScanLabel(ScanMode mode) => mode switch
+    {
+        ScanMode.PageByPage => Text["Home.ScanFromGlass"],
+        ScanMode.Simplex => Text["Home.ScanSimplex"],
+        ScanMode.Duplex => Text["Home.ScanDuplex"],
+        _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+    };
+    static ScannerStatus StatusFor(ScannerStatus status, ScanMode mode) =>
+        mode == ScanMode.PageByPage ? status with { Adf = AdfState.None } : status;
+
+    static string StatusDot(ScannerState state) => state switch
+    {
+        ScannerState.Idle => "bg-sage-700",
+        ScannerState.Processing or ScannerState.Testing => "bg-honey-400",
+        ScannerState.Unknown => "bg-ink-400",
+        _ => "bg-brick-700",
+    };
+}

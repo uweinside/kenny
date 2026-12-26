@@ -1,0 +1,36 @@
+@using Kenny.Core.Jobs
+@using Kenny.Core.Rules
+
+@foreach (var check in Checks)
+{
+    <div class="mt-2 flex flex-wrap items-start gap-2 rounded-lg bg-honey-100/70 px-3 py-2 text-sm text-honey-800">
+        <span class="min-w-0 flex-1">
+            <strong>@Text[check.Signals is { Count: > 0 } ? "ReviewSuggestion.Suggested" : "ReviewSuggestion.HeldBack"]</strong> @check.Value
+            @if (check.Reason is { } reason)
+            {
+                <span class="block">@Text.For(reason)</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(check.Quote))
+            {
+                <q class="mt-1 block text-ink-500">@check.Quote</q>
+            }
+            @if (check.Signals is { Count: > 0 } signals)
+            {
+                <span class="mt-1 block text-ink-500">@Text.Format("TagSignals.Summary", string.Join(", ", signals.Select(Text.For)))</span>
+                @if (!string.IsNullOrWhiteSpace(check.Detail))
+                {
+                    <span class="block text-ink-500">@Text.ModelReason(check)</span>
+                }
+            }
+        </span>
+        <button type="button" class="btn btn-small" @onclick="() => OnUse.InvokeAsync(check)">@Text["Common.Use"]</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IEnumerable<ValueCheck> Checks { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<ValueCheck> OnUse { get; set; }
+}

@@ -1,0 +1,6 @@
+{
+  "dotnet.defaultSolution": "kenny.slnx",
+  "editor.formatOnSave": true,
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true
+}

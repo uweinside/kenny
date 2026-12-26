@@ -1,0 +1,101 @@
+{
+  // F5 starts the selected configuration. "Kenny" shows the HP (appsettings.Development.json);
+  // "Kenny + fake scanner" also starts the simulated scanner and adds it as a second scanner. Both stop together.
+  // Both start the appropriate development database first (task "Start database").
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Kenny",
+      "type": "coreclr",
+      "logging": { "moduleLoad": false },
+      "request": "launch",
+      "preLaunchTask": "start database and build",
+      "program": "${workspaceFolder}/src/Kenny.Web/bin/Debug/net10.0/Kenny.Web.dll",
+      "cwd": "${workspaceFolder}/src/Kenny.Web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "Logging__Debug__LogLevel__Default": "None"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bLoaded hosting startup assembly\\s+Kenny\\.Web\\b",
+        "uriFormat": "http://localhost:5080"
+      }
+    },
+    {
+      "name": "Kenny (full logging)",
+      "type": "coreclr",
+      "logging": { "moduleLoad": false },
+      "request": "launch",
+      "preLaunchTask": "start database and build",
+      "program": "${workspaceFolder}/src/Kenny.Web/bin/Debug/net10.0/Kenny.Web.dll",
+      "cwd": "${workspaceFolder}/src/Kenny.Web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "Kenny__Logging__Level": "Trace"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bLoaded hosting startup assembly\\s+Kenny\\.Web\\b",
+        "uriFormat": "http://localhost:5080"
+      }
+    },
+    {
+      "name": "Fake scanner",
+      "type": "coreclr",
+      "logging": { "moduleLoad": false },
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/tools/Kenny.FakeScanner/bin/Debug/net10.0/Kenny.FakeScanner.dll",
+      "cwd": "${workspaceFolder}/tools/Kenny.FakeScanner",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5199"
+      }
+    },
+    // The compound starts the database and builds once, so its parts run without their own task.
+    {
+      "name": "Kenny (in compound)",
+      "type": "coreclr",
+      "logging": { "moduleLoad": false },
+      "request": "launch",
+      "program": "${workspaceFolder}/src/Kenny.Web/bin/Debug/net10.0/Kenny.Web.dll",
+      "cwd": "${workspaceFolder}/src/Kenny.Web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "Kenny__Scanners__1__Name": "Fake scanner",
+        "Kenny__Scanners__1__Url": "http://localhost:5199"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bLoaded hosting startup assembly\\s+Kenny\\.Web\\b",
+        "uriFormat": "http://localhost:5080"
+      },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "Fake scanner (in compound)",
+      "type": "coreclr",
+      "logging": { "moduleLoad": false },
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/Kenny.FakeScanner/bin/Debug/net10.0/Kenny.FakeScanner.dll",
+      "cwd": "${workspaceFolder}/tools/Kenny.FakeScanner",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5199"
+      },
+      "presentation": { "hidden": true }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Kenny + fake scanner",
+      "configurations": ["Fake scanner (in compound)", "Kenny (in compound)"],
+      "preLaunchTask": "start database and build",
+      "stopAll": true
+    }
+  ]
+}

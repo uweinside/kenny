@@ -1,0 +1,89 @@
+@page "/settings/archive-context"
+@rendermode InteractiveServer
+@inject SettingsEditor Editor
+@inject DateDisplay Dates
+
+<PageTitle>@Text["ArchiveContext.Title"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["ArchiveContext.Intro"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <section class="card @@container max-w-5xl md:p-7" aria-labelledby="archive-context">
+        <h2 id="archive-context">@Text["Settings.ArchiveContext"]</h2>
+        <p class="muted mt-1">@Text["ArchiveContext.Hint"]</p>
+
+        <EditForm Model="_form" OnSubmit="SaveAsync" class="mt-5">
+            <label for="archive-context-json" class="label">@Text["ArchiveContext.JsonLabel"]</label>
+            <InputTextArea id="archive-context-json" class="input mt-2 w-full resize-y font-mono text-sm leading-6"
+                           rows="28" spellcheck="false" @bind-Value="_form.Json" />
+
+            @if (_result is { Saved: false } result)
+            {
+                <ul class="alert alert-problem mt-6 list-inside list-disc space-y-1" role="alert">
+                    @foreach (var problem in result.Problems)
+                    {
+                        <li>@Text.For(problem)</li>
+                    }
+                </ul>
+            }
+            else if (_result is { Saved: true })
+            {
+                <p class="alert alert-info mt-6" role="status">@Text["ArchiveContext.Saved"]</p>
+            }
+
+            <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-cream-200 pt-5">
+                <button type="submit" class="btn btn-primary" disabled="@_saving">@(_saving ? Text["Common.Saving"] : Text["ArchiveContext.SaveExport"])</button>
+                <button type="button" class="btn" disabled="@_saving" @onclick="Load">@Text["Common.UndoChanges"]</button>
+                @if (Editor.ArchiveContextChange is { } change)
+                {
+                    <span class="ml-auto text-sm text-ink-400">@Text.Format("Settings.LastChangedBy", change.ChangedBy, Dates.DateTime(change.Changed))</span>
+                }
+            </div>
+        </EditForm>
+    </section>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    ArchiveContextForm _form = new();
+    SettingsSaveResult? _result;
+    bool _saving;
+
+    protected override void OnInitialized() => Load();
+
+    void Load()
+    {
+        _form = new ArchiveContextForm { Json = Editor.ArchiveContext };
+        _result = null;
+    }
+
+    async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var user = Authentication is null ? null : (await Authentication).User.Identity?.Name;
+            _result = await Editor.SaveArchiveContextAsync(_form.Json, user ?? "unknown", CancellationToken.None);
+            if (_result.Saved)
+            {
+                var saved = _result;
+                Load();
+                _result = saved;
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    sealed class ArchiveContextForm
+    {
+        public string Json { get; set; } = "";
+    }
+}

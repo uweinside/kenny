@@ -1,0 +1,4 @@
+Korrespondent ist immer die Gegenpartei, nie die eigene Seite. Bei selbst verfassten Schreiben ist es der Empfänger. Titel und Kurzfassung dürfen nur enthalten, was das OCR hergibt. Jedes Zitat muss wörtlich im OCR stehen.
+Tags bleiben in diesem Metadaten-Durchgang immer ein leeres Array []. Kenny entscheidet sie getrennt nach der Regelprüfung.
+Zusätzliche Pflichtschlüssel: "nicht_vorhanden":[] mit den Namen aus datum, korrespondent, typ, die das Dokument tatsächlich nicht hergibt, sowie "entscheidung":"".
+entscheidung nur ausfüllen, wenn Datum, Korrespondent, Typ oder ein Betrag trotz vollständigem OCR mehrdeutig bleibt oder der Scan mehrere eigenständige Dokumente enthält und ein Mensch zwischen konkreten Möglichkeiten wählen muss. Dann als eine kurze Frage mit den Möglichkeiten formulieren, sonst leer lassen. Alle übrigen Bemerkungen, etwa zu fehlenden Angaben, Anlagen, Lesefehlern, Tags, Steuer oder Zahlungsstatus, gehören nur unter unsicher.

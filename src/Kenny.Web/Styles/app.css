@@ -1,0 +1,334 @@
+/*
+  Kenny's style sheet, built into wwwroot/app.css by Tailwind (Tailwind.targets). PC first (decision 4); narrow screens
+  stack and stay usable.
+
+  The palette complements Kenny's portrait rather than copying it: a deep teal (lagoon) as the complement of the cream
+  and tan fur, a warm cream background, a dark slate ink, and coral from the tongue for small, playful highlights.
+*/
+@import "tailwindcss" source(none);
+@source "../Components";
+
+@theme {
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --color-lagoon-50: #eef8f7;
+    --color-lagoon-100: #d5eeec;
+    --color-lagoon-200: #abdcd8;
+    --color-lagoon-300: #77c2be;
+    --color-lagoon-400: #47a3a0;
+    --color-lagoon-500: #2d8784;
+    --color-lagoon-600: #226d6c;
+    --color-lagoon-700: #1d5858;
+    --color-lagoon-800: #1b4748;
+    --color-lagoon-900: #183b3c;
+
+    --color-cream-50: #fffcf8;
+    --color-cream-100: #fbf6ef;
+    --color-cream-200: #f4eadc;
+    --color-cream-300: #e9d9c3;
+    --color-cream-400: #d6bf9f;
+
+    --color-ink-400: #6b7682;
+    --color-ink-500: #5b6672;
+    --color-ink-700: #33404d;
+    --color-ink-900: #1e2a36;
+    --color-ink-950: #111820;
+
+    --color-coral-100: #fde6de;
+    --color-coral-400: #f28c6b;
+    --color-coral-600: #a3432c;
+
+    --color-lilac-100: #ece8fb;
+
+    --color-sage-100: #e3f3e8;
+    --color-sage-700: #276b43;
+    --color-honey-100: #fff4d6;
+    --color-honey-400: #f4b740;
+    --color-honey-800: #7a4b00;
+    --color-brick-100: #fde7e4;
+    --color-brick-700: #b42318;
+}
+
+@layer base {
+    html {
+        @apply bg-cream-100 text-ink-900 antialiased;
+    }
+
+    h1, h2, h3 {
+        @apply font-display font-bold tracking-tight text-ink-900;
+    }
+
+    h1 { @apply text-2xl; }
+    h2 { @apply text-lg; }
+    h3 { @apply text-base; }
+
+    a {
+        @apply text-lagoon-600 underline-offset-2 hover:underline;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-lagoon-400;
+    }
+
+    /* Navigation focuses headings for screen readers, not as interactive controls. */
+    h1:focus-visible {
+        @apply outline-none;
+    }
+
+    code {
+        @apply rounded bg-cream-200 px-1 py-0.5 text-sm;
+    }
+}
+
+@layer components {
+    .pdf-drop-active {
+        @apply ring-2 ring-lagoon-400;
+    }
+
+    .card {
+        @apply rounded-2xl border border-cream-200 bg-white p-5 shadow-sm shadow-cream-300/40;
+    }
+
+    .muted {
+        @apply text-ink-500;
+    }
+
+    /* Buttons: one primary action per screen, the rest quiet. */
+    .btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-cream-300 bg-white px-4 py-2
+            font-semibold text-ink-700 shadow-sm transition hover:border-lagoon-300 hover:bg-lagoon-50 active:translate-y-px
+            disabled:cursor-default disabled:opacity-50 disabled:hover:border-cream-300 disabled:hover:bg-white;
+    }
+
+    .btn-primary {
+        @apply border-lagoon-600 bg-lagoon-600 text-white hover:border-lagoon-700 hover:bg-lagoon-700
+            disabled:hover:border-lagoon-600 disabled:hover:bg-lagoon-600;
+    }
+
+    .btn-danger {
+        @apply text-brick-700 hover:border-brick-700/40 hover:bg-brick-100;
+    }
+
+    .btn-small {
+        @apply rounded-lg px-3 py-1 text-sm;
+    }
+
+    .input {
+        @apply rounded-lg border border-cream-300 bg-cream-50 px-3 py-1.5 text-ink-900 shadow-inner shadow-cream-200/60
+            transition placeholder:text-ink-400 focus:border-lagoon-400 focus:bg-white focus:outline-none focus:ring-3
+            focus:ring-lagoon-200;
+    }
+
+    .input-invalid {
+        @apply border-brick-700 bg-brick-100/30 focus:border-brick-700 focus:ring-brick-700/20;
+    }
+
+    /* Messages: a coloured bar on the left so they read at a glance. */
+    .alert {
+        @apply rounded-xl border-l-4 px-4 py-3;
+    }
+
+    .alert-problem {
+        @apply border-brick-700 bg-brick-100 text-brick-700;
+    }
+
+    .alert-warn {
+        @apply border-honey-400 bg-honey-100 text-honey-800;
+    }
+
+    .alert-info {
+        @apply border-lagoon-400 bg-lagoon-50 text-lagoon-800;
+    }
+
+    /* Keyboard shortcuts shown on buttons and in hints. */
+    .kbd {
+        @apply inline-block rounded border border-cream-300 bg-cream-50 px-1.5 font-mono text-xs leading-5 font-semibold
+            text-ink-700 shadow-[0_1px_0] shadow-cream-300;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full bg-lagoon-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap
+            text-lagoon-700;
+    }
+
+    .badge.status-Proposal, .badge.grade-TextMatch, .badge.tag-Prefill {
+        @apply bg-sage-100 text-sage-700;
+    }
+
+    .badge.status-QuickReview, .badge.grade-Review, .badge.tag-Suggest {
+        @apply bg-honey-100 text-honey-800;
+    }
+
+    .badge.status-NeedsReview, .badge.grade-HeldBack {
+        @apply bg-brick-100 text-brick-700;
+    }
+
+    .badge.job-Review {
+        @apply bg-coral-100 text-coral-600;
+    }
+
+    .badge.job-Failed {
+        @apply bg-brick-100 text-brick-700;
+    }
+
+    .badge.grade-Manual, .badge.tag-Manual, .badge.tag-NoRule {
+        @apply bg-cream-200 text-ink-500;
+    }
+
+    /* Tables of values, quotations and grades. */
+    .table {
+        @apply w-full border-collapse text-left text-sm;
+    }
+
+    .table th {
+        @apply border-b border-cream-200 px-3 py-2 font-semibold text-ink-500;
+    }
+
+    .table td {
+        @apply border-b border-cream-100 px-3 py-2 align-top;
+    }
+
+    .table tbody tr {
+        @apply transition-colors hover:bg-cream-50;
+    }
+
+    /* The review form: labels beside the fields when its box is wide enough (a container query, because the form
+       shares the screen with the document), above them otherwise. The box needs the class @container. */
+    .form-grid {
+        @apply grid grid-cols-1 gap-x-5 gap-y-1 @lg:grid-cols-[8.5rem_1fr] @lg:gap-y-4;
+    }
+
+    .form-grid > .label {
+        @apply pt-3 font-medium text-ink-500 @lg:pt-2;
+    }
+
+    /* The settings pages: the menu beside the content from lg on, as wide as its longest entry. minmax(0,1fr) keeps
+       wide content from widening the page on a phone, and wrap-anywhere lets long names (a tag may have 128
+       characters) break, also shrinking the min-content width of the nested grids and flex items. */
+    .settings-layout {
+        @apply mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 wrap-anywhere lg:grid-cols-[max-content_minmax(0,1fr)];
+    }
+
+    /* A page thumbnail: the paper on a soft shadow. */
+    .page-thumb {
+        @apply aspect-[210/297] w-full rounded-md bg-white object-contain shadow-md ring-1 ring-cream-300 transition
+            hover:-translate-y-0.5 hover:shadow-lg;
+    }
+
+    .spinner {
+        @apply inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent align-[-0.15em];
+    }
+}
+
+/* Research is a dense document explorer; its column thresholds use the available content width. */
+.research-explorer {
+    container-type: inline-size;
+}
+
+.research-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--color-cream-100);
+    padding: 0.5rem 0;
+}
+
+.research-menu { position: relative; }
+.research-menu > summary { list-style: none; }
+.research-menu > summary::-webkit-details-marker { display: none; }
+.research-popover {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    width: 16rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.75rem;
+    border: 1px solid var(--color-cream-300);
+    border-radius: 0.75rem;
+    background: white;
+    box-shadow: 0 8px 20px #11182026;
+}
+.research-options { max-height: 15rem; overflow-y: auto; margin-top: 0.5rem; }
+.research-option {
+    display: block;
+    width: 100%;
+    padding: 0.35rem;
+    border-radius: 0.25rem;
+    color: var(--color-ink-900);
+    text-align: left;
+    text-decoration: none;
+}
+.research-option:hover, .research-option:focus-visible { background: var(--color-lagoon-50); }
+
+.research-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@container (min-width: 750px) { .research-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1100px) { .research-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 1500px) { .research-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.research-list { display: grid; gap: 4px; }
+.research-result {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    min-height: 132px;
+    padding: 12px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: 0.75rem;
+    background: white;
+}
+.research-selected { border-color: var(--color-lagoon-600); box-shadow: inset 0 0 0 1px var(--color-lagoon-600); }
+.research-check { position: relative; z-index: 1; margin-top: 0.2rem; flex: none; }
+.research-thumb {
+    width: 76px;
+    height: auto;
+    aspect-ratio: 210 / 297;
+    flex: none;
+    object-fit: contain;
+    border: 1px solid var(--color-cream-300);
+    border-radius: 0.25rem;
+    background: var(--color-cream-50);
+}
+.research-placeholder { display: grid; place-items: center; color: var(--color-lagoon-700); font-size: 2rem; }
+.research-metadata { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.15rem; }
+.research-result-link {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    color: var(--color-lagoon-700);
+    text-overflow: ellipsis;
+}
+.research-result-link::after { position: absolute; inset: 0; content: ""; }
+.research-correspondent, .research-date { overflow: hidden; color: var(--color-ink-700); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.research-tags { display: flex; gap: 0.25rem; margin-top: 0.2rem; overflow: hidden; }
+.research-tags .badge { display: block; overflow: hidden; min-width: 0; max-width: 9rem; text-overflow: ellipsis; }
+.research-tags .badge:last-child { flex-shrink: 0; }
+.research-list .research-result { min-height: 0; align-items: center; padding: 0.4rem 0.75rem; }
+.research-list .research-check { margin-top: 0; }
+.research-list .research-metadata { flex-direction: row; align-items: center; gap: 1rem; }
+.research-list .research-result-link { display: block; flex: 2; white-space: nowrap; }
+.research-list .research-correspondent { flex: 1; white-space: nowrap; }
+.research-list .research-date { flex: none; }
+.research-list .research-tags { margin-top: 0; flex: 1; }
+.research-modal { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: #111820b3; }
+@media (max-width: 749px) {
+    .research-list .research-metadata { flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+    .research-list .research-result-link { flex-basis: 100%; }
+}
+
+/* Blazor's own error bar. */
+#blazor-error-ui {
+    @apply fixed inset-x-0 bottom-0 z-50 hidden border-t-4 border-honey-400 bg-honey-100 px-8 py-3 text-honey-800 shadow-lg;
+}
+
+#blazor-error-ui .reload {
+    @apply ml-2 font-semibold;
+}
+
+#blazor-error-ui .dismiss {
+    @apply float-right cursor-pointer;
+}

@@ -1,0 +1,386 @@
+@page "/settings/export-import"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = KennyClaims.AdminRole)]
+@* Not OperationComponentBase: a click must not hold the operation gate that a restore needs at its end. *@
+@inherits ComponentBase
+@implements IAsyncDisposable
+@inject TransferService Transfer
+@inject DateDisplay Dates
+@inject IJSRuntime JS
+@inject TimeProvider Time
+
+<PageTitle>@Text["Transfer.Title"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["Transfer.Title"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <div class="grid max-w-3xl gap-6" data-transfer>
+        <AntiforgeryToken />
+        <section class="card" aria-labelledby="export">
+            <h2 id="export">@Text["Transfer.Export"]</h2>
+            <p class="mt-4">@Text["Transfer.ExportIntro"]</p>
+            <p class="alert alert-warn mt-4">@Text["Transfer.Confidential"]</p>
+
+            @if (_status.Activity == TransferActivity.Exporting)
+            {
+                @Progress(Text["Transfer.Exporting"], Text["Transfer.LeavePage"])
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary mt-4" data-export-start @onclick="ExportAsync" disabled="@IsBusy">@Text["Transfer.ExportStart"]</button>
+            }
+            @if (_status.ExportFailure is { } exportFailure)
+            {
+                @Failure(Text["Transfer.ExportFailed"], exportFailure)
+            }
+            @if (_status.Export is { } export)
+            {
+                <div class="mt-6 rounded-xl border border-cream-300 p-4" data-export-ready>
+                    <h3>@Text["Transfer.ExportReady"]</h3>
+                    <p class="mt-1 font-mono text-sm break-all">@export.FileName</p>
+                    <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+                        @Fact(Text["Transfer.Created"], Dates.DateTime(export.Created))
+                        @Fact(Text["Transfer.Documents"], Number(export.Documents))
+                        @Fact(Text["Transfer.Size"], Messages.Size(export.Bytes))
+                        @Fact(Text["Transfer.Expires"], Dates.DateTime(export.Expires))
+                    </dl>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <a class="btn btn-primary" href="transfer/exports/@export.Id" download="@export.FileName" data-enhance-nav="false">@Text["Transfer.Download"]</a>
+                        <button type="button" class="btn" @onclick="DeleteExportAsync" disabled="@(_status.Activity == TransferActivity.Exporting)">@Text["Transfer.DeleteExport"]</button>
+                    </div>
+                </div>
+            }
+        </section>
+
+        <section class="card" aria-labelledby="import">
+            <h2 id="import">@Text["Transfer.Import"]</h2>
+            <p class="mt-4">@Text["Transfer.ImportIntro"]</p>
+            <p class="muted mt-2">@Text["Transfer.ImportHint"]</p>
+
+            @if (_status.Restored is { } restored && _status.Upload is null && !IsImporting)
+            {
+                <div class="alert alert-info mt-4" role="status" data-restored>
+                    <p class="font-semibold">@Text["Transfer.Restored"]</p>
+                    <p class="mt-1">@Text.Format("Transfer.RestoredCounts", Number(restored.Documents), Messages.Size(restored.Bytes), Dates.DateTime(restored.Completed))</p>
+                    <p class="mt-1">@Text["Transfer.RestoredNext"] <a href="settings/accounts">@Text["Settings.Accounts"]</a></p>
+                </div>
+            }
+            @if (_status.ImportFailure is { } importFailure)
+            {
+                @Failure(Text["Transfer.ImportFailed"], importFailure)
+            }
+            @if (_uploadProblem is { } problem)
+            {
+                <p class="alert alert-problem mt-4" role="alert">@problem</p>
+            }
+
+            @if (_status.Activity == TransferActivity.Checking)
+            {
+                @Progress(Text["Transfer.Checking"], Text["Transfer.LeavePage"])
+            }
+            else if (_status.Activity == TransferActivity.Restoring)
+            {
+                @Progress(Text["Transfer.Restoring"], Text["Transfer.RestoringHint"])
+            }
+            else if (_status.Activity == TransferActivity.CleaningUp)
+            {
+                <p class="mt-4" role="status">@Text["Transfer.CleaningUp"]</p>
+            }
+            else if (_status.Upload is { IsComplete: false } partial)
+            {
+                <div class="mt-4" role="status">
+                    <p class="font-semibold">@Text.Format(_uploading ? "Transfer.Uploading" : "Transfer.UploadStopped", partial.FileName)</p>
+                    @Bar((int)(partial.Received * 100.0 / partial.Bytes))
+                    <p class="muted mt-1 text-sm">@Text.Format("Transfer.Amount", Messages.Size(partial.Received), Messages.Size(partial.Bytes))</p>
+                    <p class="muted mt-1 text-sm">@Text[_uploading ? "Transfer.KeepPageOpen" : "Transfer.UploadContinue"]</p>
+                </div>
+            }
+            else if (_status is { Summary: { } summary, Upload: { } archive })
+            {
+                @Summary(summary, archive)
+            }
+            else if (_status.Upload is { } waiting)
+            {
+                <p class="mt-4">@Text.Format("Transfer.Uploaded", waiting.FileName, Messages.Size(waiting.Bytes))</p>
+                <button type="button" class="btn btn-primary mt-4" @onclick="CheckAsync" disabled="@IsBusy">@Text["Transfer.Check"]</button>
+            }
+
+            @if (!IsImporting)
+            {
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @* Stays in the page while it sends, because the script reads the file through it. *@
+                    <label class="btn focus-within:ring-2 focus-within:ring-lagoon-400 @(_status.Upload is null ? "btn-primary" : "") @(_uploading ? "hidden" : "")">
+                        @Text[_status.Upload is null ? "Transfer.Choose" : _status.Upload.IsComplete ? "Transfer.ChooseOther" : "Transfer.ChooseAgain"]
+                        <input class="sr-only" type="file" accept=".zip,application/zip" data-archive-file @ref="_file" @onchange="UploadAsync" disabled="@_uploading" />
+                    </label>
+                    @if (_uploading)
+                    {
+                        <button type="button" class="btn" @onclick="StopUploadAsync">@Text["Transfer.StopUpload"]</button>
+                    }
+                    else if (_status.Upload is not null)
+                    {
+                        <button type="button" class="btn" @onclick="DiscardAsync">@Text["Transfer.Discard"]</button>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    readonly CancellationTokenSource _closed = new();
+    TransferStatus _status = new();
+    IJSObjectReference? _module;
+    ElementReference _file;
+    bool _uploading;
+    string? _understood; // The archive that the box was checked for. Another one can take its place at any time.
+    string? _uploadProblem;
+
+    bool IsBusy => _status.Activity != TransferActivity.None;
+    bool IsImporting => _status.Activity is TransferActivity.Checking or TransferActivity.Restoring or TransferActivity.CleaningUp;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Pages/Settings/ExportImportPage.razor.js"]);
+        _ = FollowAsync();
+    }
+
+    /// <summary>Shows what the server is doing, whoever started it, until the page is closed.</summary>
+    async Task FollowAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(IsBusy || _uploading ? 1 : 5), Time, _closed.Token);
+                await InvokeAsync(async () =>
+                {
+                    await RefreshAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
+        {
+            // The page is closed.
+        }
+    }
+
+    async Task RefreshAsync() => _status = await Transfer.GetAsync(await UserAsync(), CancellationToken.None) ?? new();
+
+    async Task<SignedInUser?> UserAsync()
+    {
+        var state = Authentication is null ? null : await Authentication;
+        return state is null ? null : KennyClaims.SignedIn(state.User);
+    }
+
+    async Task ExportAsync()
+    {
+        await Transfer.StartExportAsync(await UserAsync(), CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task DeleteExportAsync()
+    {
+        await Transfer.DeleteExportAsync(await UserAsync(), CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task CancelAsync()
+    {
+        await Transfer.CancelAsync(await UserAsync(), CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task CheckAsync()
+    {
+        await Transfer.CheckAsync(await UserAsync(), CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task DiscardAsync()
+    {
+        _uploadProblem = null;
+        _understood = null;
+        await Transfer.DiscardUploadAsync(await UserAsync(), CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task RestoreAsync(ArchiveSummary summary)
+    {
+        _understood = null;
+        await Transfer.RestoreAsync(await UserAsync(), summary.Fingerprint, CancellationToken.None);
+        await RefreshAsync();
+    }
+
+    async Task UploadAsync()
+    {
+        if (_module is null || _uploading)
+            return;
+        _uploading = true;
+        _understood = null;
+        _uploadProblem = null;
+        try
+        {
+            // The browser sends the file by itself; this only waits for the outcome, which can take hours.
+            var outcome = await _module.InvokeAsync<string>("upload", Timeout.InfiniteTimeSpan, _file);
+            _uploadProblem = outcome switch
+            {
+                "Complete" or "Cancelled" => null,
+                "Connection" or "Unreadable" or "Refused" => Text[$"Transfer.Upload{outcome}"],
+                _ => Enum.TryParse<TransferProblem>(outcome, out var problem) ? Text.For(new TransferFailure(problem)) : Text["Transfer.UploadConnection"],
+            };
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone; what arrived is kept.
+        }
+        finally
+        {
+            _uploading = false;
+        }
+        await RefreshAsync();
+    }
+
+    async Task StopUploadAsync()
+    {
+        if (_module is not null)
+            await _module.InvokeVoidAsync("cancel");
+    }
+
+    string Amount(TransferProgress progress) =>
+        progress.TotalBytes > 0 ? ": " + Text.Format("Transfer.Amount", Messages.Size(progress.Bytes), Messages.Size(progress.TotalBytes))
+        : progress.TotalDocuments > 0 ? ": " + Text.Format("Transfer.DocumentAmount", Number(progress.Documents), Number(progress.TotalDocuments)) : "";
+
+    static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+    /// <summary>Where a problem is, for whoever has to fix it: a link to a document or job, or the part of an archive.</summary>
+    RenderFragment Failure(string heading, TransferFailure failure) => __builder =>
+    {
+        <div class="alert alert-problem mt-4" role="alert">
+            <p class="font-semibold">@heading</p>
+            <p class="mt-1">@Text.For(failure)</p>
+            @if (failure is { Problem: TransferProblem.SourceFileDamaged, Detail: { } place })
+            {
+                <p class="mt-1"><a href="@place">@place</a></p>
+            }
+            else if (failure is { Detail: { } detail, Problem: not (TransferProblem.NewerVersion or TransferProblem.UnknownCapability) })
+            {
+                <p class="mt-1 font-mono text-sm break-all">@detail</p>
+            }
+        </div>
+    };
+
+    RenderFragment Fact(string label, string value) => __builder =>
+    {
+        <dt class="text-ink-500">@label</dt>
+        <dd>@value</dd>
+    };
+
+    /// <summary>A bar for a known share, or a pulsing one while the amount is unknown.</summary>
+    RenderFragment Bar(int? percent) => __builder =>
+    {
+        <div class="mt-2 h-3 overflow-hidden rounded-full bg-cream-200" role="progressbar" aria-label="@Text["Transfer.ProgressLabel"]"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent">
+            <div class="h-full rounded-full bg-lagoon-600 @(percent is null ? "animate-pulse" : "")" style="width: @(percent ?? 100)%"></div>
+        </div>
+    };
+
+    RenderFragment Progress(string heading, string hint) => __builder =>
+    {
+        var progress = _status.Progress ?? new(TransferPhase.Preparing);
+        <div class="mt-4" role="status" data-transfer-progress>
+            <p class="font-semibold">@heading</p>
+            @Bar(progress.Percent)
+            <p class="mt-1 text-sm">@Text.For(progress.Phase)@Amount(progress)</p>
+            <p class="muted mt-1 text-sm">@hint</p>
+            <button type="button" class="btn mt-3" @onclick="CancelAsync" disabled="@(progress.Phase == TransferPhase.Finishing)">@Text["Transfer.Cancel"]</button>
+        </div>
+    };
+
+    RenderFragment Summary(ArchiveSummary summary, UploadInfo archive) => __builder =>
+    {
+        <div class="mt-4" data-archive-summary>
+            <h3>@Text["Transfer.Summary"]</h3>
+            <p class="mt-1 font-mono text-sm break-all">@archive.FileName</p>
+            <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+                @Fact(Text["Transfer.Created"], Dates.DateTime(summary.CreatedAt))
+                @Fact(Text["Transfer.KennyVersion"], Text.Format("Transfer.Versions", summary.KennyVersion, summary.FormatVersion))
+                @Fact(Text["Transfer.Documents"], summary.TrashedDocuments == 0 ? Number(summary.Documents) : Text.Format("Transfer.DocumentsWithTrash", Number(summary.Documents), Number(summary.TrashedDocuments)))
+                @Fact(Text["Transfer.Pages"], Number(summary.Pages))
+                @Fact(Text["Transfer.Tags"], Number(summary.Tags))
+                @Fact(Text["Transfer.Correspondents"], Number(summary.Correspondents))
+                @Fact(Text["Transfer.OpenJobs"], Number(summary.OpenJobs))
+                @Fact(Text["Transfer.People"], string.Join(", ", summary.Accounts.Select(a => a.Username)))
+                @Fact(Text["Transfer.Size"], Messages.Size(summary.Bytes))
+                @Fact(Text["Transfer.RequiredSpace"], Messages.Size(summary.RequiredBytes))
+            </dl>
+            @if (summary.Warnings.Count > 0)
+            {
+                <div class="alert alert-warn mt-4" data-archive-warnings>
+                    <p class="font-semibold">@Text["Transfer.Warnings"]</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach (var warning in summary.Warnings)
+                        {
+                            <li>@Text.For(warning)</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (summary.Blockers.Count > 0)
+            {
+                <div class="alert alert-problem mt-4" data-archive-blockers>
+                    <p class="font-semibold">@Text["Transfer.Blocked"]</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach (var blocker in summary.Blockers)
+                        {
+                            <li>@Text.For(blocker)</li>
+                        }
+                    </ul>
+                    @if (summary.Blockers.Any(b => b.Kind != RestoreBlockerKind.NotEnoughSpace))
+                    {
+                        <p class="mt-2">@Text["Transfer.BlockedHint"]</p>
+                    }
+                </div>
+                <button type="button" class="btn mt-4" @onclick="CheckAsync" disabled="@IsBusy">@Text["Transfer.CheckAgain"]</button>
+            }
+            else
+            {
+                <label class="mt-4 flex items-start gap-2" for="restore-understood">
+                    <input id="restore-understood" class="mt-1" type="checkbox" checked="@(_understood == summary.Fingerprint)"
+                           @onchange="change => _understood = change.Value is true ? summary.Fingerprint : null" />
+                    <span>@Text["Transfer.Understood"]</span>
+                </label>
+                <button type="button" class="btn btn-primary mt-4" data-restore-start @onclick="() => RestoreAsync(summary)" disabled="@(_understood != summary.Fingerprint || IsBusy)">@Text["Transfer.Restore"]</button>
+            }
+        </div>
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        await _closed.CancelAsync();
+        _closed.Dispose();
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("cancel");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is already gone, and its upload with it.
+        }
+    }
+}

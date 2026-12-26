@@ -1,0 +1,104 @@
+# Validates pull requests into dev and main on the self-hosted omnombuild runner. Publishes and uploads nothing.
+# Only the gate job is meant to be a required status check: it fails unless every validation this change needs ran and passed.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Choose the validation
+    runs-on: ubuntu-24.04 # a few seconds, and a decision that must not wait for the single runner slot
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      trusted: ${{ steps.scope.outputs.trusted }}
+      build: ${{ steps.scope.outputs.build }}
+      image: ${{ steps.scope.outputs.image }}
+    steps:
+      - name: Classify the change
+        id: scope
+        env:
+          BASE: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Whatever is uncertain gets the full validation. Only a release pull request or a change that
+          # cannot reach the build or the image narrows it.
+          docs_paths='\.md$|^LICENSE$|^\.vscode/|^docs/assets/'
+          image_paths='^(Dockerfile|\.dockerignore|\.editorconfig|global\.json|Directory\.(Build|Packages)\.props|VERSION)$|\.csproj$|^deploy/|^tools/(image-test/|publish-image\.sh$)|^src/Kenny\.Web/(Styles/|wwwroot/|Tailwind\.targets$|Properties/)|^src/Kenny\.Core/Data/Migrations/|^\.github/workflows/(ci|build)\.yml$'
+          trusted=false build=true image=true
+          # A fork's code never runs on the self-hosted runner.
+          [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]] || trusted=true
+          reason="release pull request: everything"
+          if [[ "$BASE" != main ]]; then
+            if files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') && [[ -n "$files" ]]; then
+              if ! grep -Eqv "$docs_paths" <<< "$files"; then
+                build=false image=false reason="documentation and agent instructions only"
+              elif grep -Eq "$image_paths" <<< "$files"; then
+                reason="build, tests and image"
+              else
+                image=false reason="build and tests"
+              fi
+            else
+              reason="changed files unknown: everything"
+            fi
+          fi
+          {
+            echo "trusted=$trusted"
+            echo "build=$build"
+            echo "image=$image"
+          } >> "$GITHUB_OUTPUT"
+          echo "Validation: $reason. Same-repository pull request: $trusted." >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build
+    needs: changes
+    if: needs.changes.outputs.trusted == 'true' && needs.changes.outputs.build == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      image: ${{ needs.changes.outputs.image == 'true' }}
+
+  gate:
+    name: ${{ github.base_ref == 'main' && 'Release gate' || 'Dev gate' }}
+    needs: [changes, build]
+    # Also when something failed or was cancelled: a skipped required check would count as passed.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the validation this change needs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TRUSTED: ${{ needs.changes.outputs.trusted }}
+          BUILD_EXPECTED: ${{ needs.changes.outputs.build }}
+          IMAGE_EXPECTED: ${{ needs.changes.outputs.image }}
+          BUILD: ${{ needs.build.result }}
+          TESTS_PASSED: ${{ needs.build.outputs.tests-passed }}
+          IMAGE_PASSED: ${{ needs.build.outputs.image-passed }}
+        run: |
+          problems=()
+          [[ "$CHANGES" == success ]] || problems+=("The change classification ended as '$CHANGES'.")
+          [[ "$TRUSTED" == true ]] || problems+=("Pull requests from forks are not validated on the self-hosted runner; push the branch to the repository.")
+          if [[ "$BUILD_EXPECTED" == true ]]; then
+            [[ "$BUILD" == success ]] || problems+=("The build ended as '$BUILD'.")
+            [[ "$TESTS_PASSED" == true ]] || problems+=("The solution tests did not complete.")
+            [[ "$IMAGE_EXPECTED" != true || "$IMAGE_PASSED" == true ]] || problems+=("The production image was not built and tested.")
+          elif [[ "$TRUSTED" == true && "$CHANGES" == success && "$BUILD" != skipped ]]; then
+            problems+=("The build ran although the change needs none ('$BUILD').")
+          fi
+          if ((${#problems[@]})); then
+            printf '::error::%s\n' "${problems[@]}"
+            exit 1
+          fi
+          echo "Validation complete (build: $BUILD_EXPECTED, image: $IMAGE_EXPECTED)."

@@ -1,0 +1,102 @@
+<section class="@Class flex flex-col rounded-2xl border border-cream-200 bg-white shadow-sm shadow-cream-300/40" aria-label="@Text["ArchivePane.Label"]">
+    <PageViewer Pages="PreviewPages" Page="Page" PageChanged="PageChanged" ShowPages="@(_tab == DocumentTab.Pages)"
+                PdfUrl="@(Pdf is { } pdf ? AssetUrl(pdf) : null)" PanelId="@($"archive-panel-{_tab}")" TabId="@($"archive-tab-{_tab}")">
+    <ToolbarContent>
+        @foreach (var tab in Tabs)
+        {
+            var selected = tab == _tab;
+            <button type="button" role="tab" id="archive-tab-@tab" aria-selected="@(selected ? "true" : "false")" aria-controls="archive-panel-@tab"
+                    tabindex="@(selected ? 0 : -1)" @onclick="() => _tab = tab" @onkeydown="TabKey"
+                    class="-mb-px cursor-pointer rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold transition
+                           @(selected ? "border-lagoon-600 text-lagoon-700" : "border-transparent text-ink-500 hover:text-ink-900")">
+                @Label(tab)
+            </button>
+        }
+    </ToolbarContent>
+    <ChildContent>
+        @if (_tab != DocumentTab.Pages)
+        {
+            var engine = _tab switch
+            {
+                DocumentTab.Mistral => PageTextEngine.Mistral,
+                DocumentTab.Tesseract => PageTextEngine.Tesseract,
+                _ => PageTextEngine.Embedded,
+            };
+            <pre class="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap"
+                 aria-label="@Label(_tab)">@PageText(engine)</pre>
+        }
+    </ChildContent>
+    </PageViewer>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public DocumentDetails Document { get; set; } = default!;
+
+    [Parameter]
+    public int Page { get; set; }
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    enum DocumentTab { Pages, Mistral, Tesseract, Embedded }
+    DocumentTab _tab = DocumentTab.Pages;
+
+    IReadOnlyList<PreviewPage> PreviewPages =>
+        Document.Pages.Select(page =>
+        {
+            var asset = Document.Assets
+                .Where(a => a.Kind == DocumentAssetKind.Preview ||
+                    (a.Kind == DocumentAssetKind.Original && a.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)))
+                .Select(a => new { Asset = a, Mapping = a.Pages.FirstOrDefault(p => p.PageId == page.Id) })
+                .FirstOrDefault(a => a.Mapping is not null)?.Asset;
+            return asset is null ? null : new PreviewPage(page.Number, page.SourceNumber, AssetUrl(asset));
+        }).OfType<PreviewPage>().ToArray();
+
+    DocumentDetails.Asset? Pdf => Document.Assets.FirstOrDefault(a => a.Kind == DocumentAssetKind.ArchivePdf)
+        ?? Document.Assets.FirstOrDefault(a => a.Kind == DocumentAssetKind.Original &&
+            a.MediaType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase));
+
+    IReadOnlyList<DocumentTab> Tabs
+    {
+        get
+        {
+            var tabs = new List<DocumentTab> { DocumentTab.Pages };
+            if (Has(PageTextEngine.Mistral))
+                tabs.Add(DocumentTab.Mistral);
+            if (Has(PageTextEngine.Tesseract))
+                tabs.Add(DocumentTab.Tesseract);
+            if (Has(PageTextEngine.Embedded))
+                tabs.Add(DocumentTab.Embedded);
+            return tabs;
+        }
+    }
+
+    bool Has(PageTextEngine engine) => Document.Pages.Any(p => p.Texts.Any(t => t.Engine == engine));
+
+    string Label(DocumentTab tab) => tab switch
+    {
+        DocumentTab.Pages => Text["DocumentPane.Pages"],
+        DocumentTab.Mistral => Text["DocumentPane.MistralText"],
+        DocumentTab.Tesseract => Text["DocumentPane.TesseractText"],
+        _ => Text["DocumentPane.EmbeddedText"],
+    };
+
+    string AssetUrl(DocumentDetails.Asset asset) => $"archive/{Document.Id}/assets/{asset.Id}";
+
+    string PageText(PageTextEngine engine) => string.Join("\n\n", Document.Pages.OrderBy(p => p.Number)
+        .Select(p => p.Texts.FirstOrDefault(t => t.Engine == engine)?.Text).Where(t => t is not null));
+
+    void TabKey(KeyboardEventArgs e)
+    {
+        var tabs = Tabs;
+        var index = tabs.ToList().IndexOf(_tab);
+        if (e.Key == "ArrowRight")
+            _tab = tabs[(index + 1) % tabs.Count];
+        else if (e.Key == "ArrowLeft")
+            _tab = tabs[(index + tabs.Count - 1) % tabs.Count];
+    }
+}

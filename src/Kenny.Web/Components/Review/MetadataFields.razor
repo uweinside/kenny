@@ -1,0 +1,523 @@
+@inject DateDisplay Dates
+<div class="mt-5 space-y-5">
+    <div>
+        <label for="title" class="label block font-medium">@Text["Snapshot.Title"]</label>
+        <input id="title" @ref="_title" class="@InputClass("title", "w-full")" maxlength="200" value="@Draft.Title"
+               aria-invalid="@AriaInvalid("title")" aria-describedby="@ErrorDescription("title")"
+               @oninput="e => SetTitleAsync(e, true)" @onchange="e => SetTitleAsync(e, false)" />
+        @if (_titleLength > 110)
+        {
+            <span class="text-sm @(_titleLength > 128 ? "font-semibold text-brick-700" : "font-semibold text-honey-700")">@_titleLength / 128</span>
+        }
+        @SourceLink("title")
+        @Errors("title")
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2">
+        <div>
+            <label for="date" class="label block font-medium">@Text["Snapshot.Date"]</label>
+            <input id="date" class="@InputClass("date", "w-full")" type="date" value="@Draft.Date"
+                   aria-invalid="@AriaInvalid("date")" aria-describedby="@ErrorDescription("date")" @onchange="SetDateAsync" />
+            @SourceLink("date")
+            @Errors("date")
+            <ReviewSuggestion Checks="@(HeldBackFor?.Invoke(TargetKind.Date, null) ?? [])" OnUse="UseSuggestionAsync" />
+        </div>
+        <div>
+            <label for="correspondent" class="label block font-medium">@Text["Snapshot.Correspondent"]</label>
+            <input id="correspondent" class="@InputClass("correspondent", "w-full")" list="correspondents" value="@Draft.Correspondent"
+                   aria-invalid="@AriaInvalid("correspondent")" aria-describedby="@ErrorDescription("correspondent")"
+                   @oninput="e => SetTextAsync(e, v => Draft.Correspondent = v, true)" @onchange="e => SetTextAsync(e, v => Draft.Correspondent = v, false)" />
+            <datalist id="correspondents">
+                @foreach (var name in Correspondents)
+                {
+                    <option value="@name"></option>
+                }
+            </datalist>
+            @SourceLink("correspondent")
+            @Errors("correspondent")
+            <ReviewSuggestion Checks="@(HeldBackFor?.Invoke(TargetKind.Correspondent, null) ?? [])" OnUse="UseSuggestionAsync" />
+        </div>
+    </div>
+
+    <div>
+        <label for="tag" class="label block font-medium">@Text["Snapshot.Tags"]</label>
+        @{
+            var suggestions = Suggestions();
+            var open = OpenExplanation(suggestions);
+        }
+        <div class="@InputClass("tag", "flex w-full flex-wrap items-center gap-2 focus-within:border-lagoon-400 focus-within:ring-3 focus-within:ring-lagoon-200")">
+            @foreach (var tag in Draft.Tags)
+            {
+                <span @key="@("tag:" + tag)" class="inline-flex items-center gap-1 rounded-full bg-lagoon-100 py-1 pr-1.5 pl-3 text-sm font-medium text-lagoon-800">
+                    @tag
+                    @if (Explanation(tag) is not null)
+                    {
+                        <button type="button" class="grid size-6 cursor-pointer place-items-center rounded-full text-lagoon-700 hover:bg-lagoon-200"
+                                aria-label="@Text.Format("TagChip.Why", tag)" aria-expanded="@(_why == tag ? "true" : "false")"
+                                aria-controls="@(_why == tag ? "tag-why" : null)" @onclick="() => ToggleWhy(tag)">?</button>
+                    }
+                    <button type="button" data-removes-value="tag" class="grid size-6 cursor-pointer place-items-center rounded-full text-lagoon-700 hover:bg-lagoon-200"
+                            aria-label="@Text.Format("Metadata.RemoveNamed", tag)" @onclick="() => RemoveTagAsync(tag)">×</button>
+                </span>
+            }
+            @foreach (var check in suggestions)
+            {
+                var name = check.Value;
+                <span @key="@("suggestion:" + name)" class="inline-flex items-center gap-1 rounded-full border border-dashed border-honey-800 bg-white py-0.5 pr-1.5 pl-1 text-sm font-medium text-honey-800" data-suggestion="@name">
+                    <button type="button" @ref="_suggestionButtons[name]" class="min-h-6 cursor-pointer rounded-full px-2 hover:bg-honey-100"
+                            aria-label="@Text.Format("TagChip.Add", name)" aria-keyshortcuts="Enter Delete"
+                            @onclick="() => AddSuggestionAsync(check)" @onkeydown="e => SuggestionKeyAsync(e, check)"><span aria-hidden="true">+ </span>@name</button>
+                    <button type="button" class="grid size-6 cursor-pointer place-items-center rounded-full hover:bg-honey-100"
+                            aria-label="@Text.Format("TagChip.Why", name)" aria-expanded="@(_why == name ? "true" : "false")"
+                            aria-controls="@(_why == name ? "tag-why" : null)" @onclick="() => ToggleWhy(name)">?</button>
+                    <button type="button" class="grid size-6 cursor-pointer place-items-center rounded-full hover:bg-honey-100"
+                            aria-label="@Text.Format("TagChip.Dismiss", name)" @onclick="() => DismissSuggestionAsync(check)">×</button>
+                </span>
+            }
+            <input id="tag" @ref="_tagInput" class="min-w-32 flex-1 border-0 bg-transparent outline-none" list="tags" placeholder="@Text["Metadata.AddTag"]"
+                   aria-invalid="@AriaInvalid("tag")" aria-describedby="@ErrorDescription("tag")"
+                   value="@_newTag" @oninput="SetPendingTagAsync" @onkeydown="TagKeyAsync" @onblur="AddTagAsync" />
+        </div>
+        <datalist id="tags">
+            @foreach (var name in TagVocabulary)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
+        @if (suggestions.Count > 0)
+        {
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-500">
+                <span>@Text["TagChip.Hint"]</span>
+                @if (suggestions.Count > 1)
+                {
+                    <button type="button" id="add-all-tags" class="btn btn-small" @onclick="() => AddAllAsync(suggestions)">@Text["TagChip.AddAll"]</button>
+                }
+            </div>
+        }
+        @if (open is not null)
+        {
+            <div id="tag-why" class="mt-2 rounded-lg bg-cream-100 px-3 py-2 text-sm text-ink-700" data-tag-signals="@open.Value">
+                <strong>@open.Value</strong>
+                @if (open.Reason is { } reason)
+                {
+                    <span class="block">@Text.For(reason)</span>
+                }
+                @if (open.Signals is { Count: > 0 } signals)
+                {
+                    <span class="block">@Text.Format("TagSignals.Summary", string.Join(", ", signals.Select(Text.For)))</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(open.Detail))
+                {
+                    <span class="block">@Text.ModelReason(open)</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(open.Quote))
+                {
+                    <q class="mt-1 block text-ink-500">@open.Quote</q>
+                }
+            </div>
+        }
+        @SourceLink("tag")
+        @Errors("tag")
+        @TagStatus
+    </div>
+
+    <div>
+        <label for="summary" class="label block font-medium">@Text["Snapshot.Summary"]</label>
+        <textarea id="summary" rows="5" class="input w-full"
+                  @oninput="e => SetTextAsync(e, v => Draft.Summary = v, true)" @onchange="e => SetTextAsync(e, v => Draft.Summary = v, false)">@Draft.Summary</textarea>
+        @SourceLink("summary")
+    </div>
+
+    @if (_shown.Contains(TypeKey))
+    {
+        <div>
+            <div class="flex items-center justify-between gap-2">
+                <label for="type" class="label block font-medium">@Text["Metadata.DocumentType"]</label>
+                <button type="button" data-removes-value="field" class="text-sm font-semibold" @onclick="RemoveTypeAsync">@Text["Common.Remove"]</button>
+            </div>
+            @{
+                var types = DocumentTypes.Distinct(StringComparer.Ordinal).ToList();
+                var current = Draft.DocumentType;
+            }
+            @* data-current tells the archive editor's script the draft's value, which the select alone cannot show while "Other type…" is open. *@
+            <select id="type" @ref="_typeInput" class="@InputClass("type", "w-full")" value="@(_otherType ? OtherTypeValue : current)" data-current="@current"
+                    aria-invalid="@AriaInvalid("type")" aria-describedby="@ErrorDescription("type")" @onchange="ChooseTypeAsync">
+                <option value=""></option>
+                @foreach (var name in types)
+                {
+                    <option value="@name">@name</option>
+                }
+                @if (current.Length > 0 && !types.Contains(current, StringComparer.Ordinal))
+                {
+                    <option value="@current">@current</option>
+                }
+                <option value="@OtherTypeValue" data-other-type>@Text["Metadata.OtherType"]</option>
+            </select>
+            @if (_otherType)
+            {
+                <label for="type-other" class="sr-only">@Text["Metadata.OtherTypeName"]</label>
+                <input id="type-other" @ref="_otherTypeInput" class="input mt-2 w-full" value="@_otherTypeText"
+                       placeholder="@Text["Metadata.OtherTypeName"]"
+                       @oninput="e => SetTextAsync(e, SetOtherType, true)" @onchange="e => SetTextAsync(e, SetOtherType, false)" />
+            }
+            @SourceLink("type")
+            @Errors("type")
+            <ReviewSuggestion Checks="@(HeldBackFor?.Invoke(TargetKind.DocumentType, null) ?? [])" OnUse="UseSuggestionAsync" />
+        </div>
+    }
+
+    @foreach (var field in Draft.Fields.Where(f => _shown.Contains(FieldKey(f.Name))))
+    {
+        var index = Draft.Fields.IndexOf(field);
+        var id = "field-" + index;
+        <div @key="field">
+            <div class="flex items-center justify-between gap-2">
+                <label for="@id" class="label block font-medium">@field.Name</label>
+                <button type="button" data-removes-value="field" class="text-sm font-semibold" aria-label="@Text.Format("Metadata.RemoveNamed", field.Name)" @onclick="() => RemoveFieldAsync(field)">@Text["Common.Remove"]</button>
+            </div>
+            @if (IsDateField(field))
+            {
+                <input id="@id" @ref="_fieldInputs[field.Name]" class="@InputClass(id, "w-full")" value="@Dates.FromIso(field.Value)" inputmode="numeric"
+                       aria-invalid="@AriaInvalid(id)" aria-describedby="@ErrorDescription(id)" placeholder="@Dates.DatePattern"
+                       @onchange="e => SetTextAsync(e, v => field.Value = Dates.ToIso(v), false)" />
+            }
+            else
+            {
+                <input id="@id" @ref="_fieldInputs[field.Name]" class="@InputClass(id, "w-full")" value="@field.Value"
+                       aria-invalid="@AriaInvalid(id)" aria-describedby="@ErrorDescription(id)"
+                       @oninput="e => SetTextAsync(e, v => field.Value = v, true)" @onchange="e => SetTextAsync(e, v => field.Value = v, false)"
+                       placeholder="@(FieldHint?.Invoke(field.Name) ?? "")" />
+            }
+            @SourceLink("field-" + field.Name)
+            @Errors(id)
+            <ReviewSuggestion Checks="@(HeldBackFor?.Invoke(TargetKind.Field, field.Name) ?? [])" OnUse="UseSuggestionAsync" />
+        </div>
+    }
+
+    <div>
+        <button type="button" class="cursor-pointer font-semibold text-lagoon-700" aria-expanded="@(_pickerOpen ? "true" : "false")"
+                aria-controls="field-picker" @onclick="TogglePicker">+ @Text["Metadata.AddField"]</button>
+        @if (_pickerOpen)
+        {
+        var showType = !_shown.Contains(TypeKey) && MatchesSearch(Text["Metadata.DocumentType"]);
+        var fields = Draft.Fields.Where(f => !_shown.Contains(FieldKey(f.Name)) && MatchesSearch(f.Name)).ToArray();
+        <div id="field-picker" class="mt-2 rounded-xl border border-cream-200 bg-white p-3">
+            <label for="field-search" class="label block font-medium">@Text["Metadata.SearchFields"]</label>
+            <input id="field-search" @ref="_searchInput" class="input w-full" placeholder="@Text["Metadata.SearchPlaceholder"]" @bind="_search" @bind:event="oninput" />
+            <ul class="mt-2 max-h-48 overflow-auto">
+                @if (showType)
+                {
+                    <li><button type="button" class="w-full rounded px-2 py-1 text-left hover:bg-cream-100" @onclick="() => Show(TypeKey)">@Text["Metadata.DocumentType"]</button></li>
+                }
+                @foreach (var field in fields)
+                {
+                    <li><button type="button" class="w-full rounded px-2 py-1 text-left hover:bg-cream-100" @onclick="() => Show(FieldKey(field.Name))">@field.Name</button></li>
+                }
+                @if (!showType && fields.Length == 0)
+                {
+                    <li class="px-2 py-1 text-sm text-ink-500">@Text["Metadata.NoMatchingFields"]</li>
+                }
+            </ul>
+        </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ReviewDraft Draft { get; set; } = default!;
+    [Parameter] public IReadOnlyDictionary<string, IReadOnlyList<string>> ErrorsByField { get; set; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+    [Parameter] public IEnumerable<string> Correspondents { get; set; } = [];
+    [Parameter] public IEnumerable<string> DocumentTypes { get; set; } = [];
+    [Parameter] public IEnumerable<string> TagVocabulary { get; set; } = [];
+    [Parameter] public Func<string, string?>? FieldHint { get; set; }
+    [Parameter] public Func<TargetKind, string?, IEnumerable<ValueCheck>>? HeldBackFor { get; set; }
+    [Parameter] public Func<string, IEnumerable<ValueCheck>>? TagChecks { get; set; }
+    [Parameter] public RenderFragment? TagStatus { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback<ValueCheck> UseSuggestion { get; set; }
+    [Parameter] public Func<string, int?>? SourcePage { get; set; }
+    [Parameter] public EventCallback<int> ShowSource { get; set; }
+    [Parameter] public bool ImmediateChanges { get; set; }
+    [Parameter] public EventCallback<bool> PendingTagChanged { get; set; }
+
+    const string TypeKey = "type";
+    const string OtherTypeKey = "type-other";
+    // Never a document type: the select's value for "Other type…", which opens the text field instead.
+    const string OtherTypeValue = "kenny:other-type";
+    readonly HashSet<string> _shown = new(StringComparer.Ordinal);
+    readonly HashSet<string> _removed = new(StringComparer.Ordinal);
+    readonly Dictionary<string, ElementReference> _fieldInputs = new(StringComparer.Ordinal);
+    ReviewDraft? _shownDraft;
+    ElementReference _title;
+    ElementReference _typeInput;
+    ElementReference _otherTypeInput;
+    bool _otherType;
+    string _otherTypeText = "";
+    // The draft's type as this component last saw it, so a change from outside (a taken suggestion) closes the text field.
+    string _otherTypeSeen = "";
+    ElementReference _tagInput;
+    readonly Dictionary<string, ElementReference> _suggestionButtons = new(StringComparer.Ordinal);
+    string? _why;
+    ElementReference _searchInput;
+    int _titleLength;
+    string? _newTag;
+    string _search = "";
+    string? _focusField;
+    bool _focusSearch;
+    bool _pickerOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shownDraft, Draft))
+        {
+            _shownDraft = Draft;
+            _shown.Clear();
+            _removed.Clear();
+            _newTag = null;
+            _titleLength = Draft.Title.Length;
+            _pickerOpen = false;
+            _otherType = false;
+        }
+        CloseOtherTypeIfChangedElsewhere();
+        if (!_removed.Contains(TypeKey) && (!string.IsNullOrWhiteSpace(Draft.DocumentType) || HasSuggestion(TargetKind.DocumentType, null)))
+            _shown.Add(TypeKey);
+        foreach (var field in Draft.Fields)
+            if (!_removed.Contains(FieldKey(field.Name)) && (!string.IsNullOrWhiteSpace(field.Value) || HasSuggestion(TargetKind.Field, field.Name)))
+                _shown.Add(FieldKey(field.Name));
+    }
+
+    bool IsDateField(DraftField field) => FieldHint?.Invoke(field.Name) == "YYYY-MM-DD";
+
+    static string FieldKey(string name) => "field:" + name;
+    bool HasSuggestion(TargetKind kind, string? name) => HeldBackFor?.Invoke(kind, name).Any() == true;
+    bool MatchesSearch(string name) => name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase);
+    void TogglePicker()
+    {
+        _pickerOpen = !_pickerOpen;
+        _focusSearch = _pickerOpen;
+    }
+
+    void Show(string key)
+    {
+        _removed.Remove(key);
+        _shown.Add(key);
+        _search = "";
+        _pickerOpen = false;
+        _focusField = key;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSearch)
+        {
+            _focusSearch = false;
+            await _searchInput.FocusAsync();
+        }
+        else if (_focusField is { } key)
+        {
+            _focusField = null;
+            if (key == TypeKey)
+                await _typeInput.FocusAsync();
+            else if (key == OtherTypeKey)
+                await _otherTypeInput.FocusAsync();
+            else if (_fieldInputs.TryGetValue(key[6..], out var input))
+                await input.FocusAsync();
+        }
+    }
+    public async Task FocusTitleAsync() => await _title.FocusAsync();
+    public Task CommitPendingTagAsync() => AddTagAsync();
+    Task ChangedAsync() => Changed.InvokeAsync();
+    async Task UseSuggestionAsync(ValueCheck check)
+    {
+        await UseSuggestion.InvokeAsync(check);
+        CloseOtherTypeIfChangedElsewhere();
+    }
+
+    void CloseOtherTypeIfChangedElsewhere()
+    {
+        if (_otherType && !string.Equals(Draft.DocumentType, _otherTypeSeen, StringComparison.Ordinal))
+            _otherType = false;
+    }
+
+    Task SetTitleAsync(ChangeEventArgs e, bool input)
+    {
+        _titleLength = e.Value?.ToString()?.Length ?? 0;
+        return SetTextAsync(e, value => Draft.Title = value, input);
+    }
+
+    async Task SetTextAsync(ChangeEventArgs e, Action<string> assign, bool input)
+    {
+        if (input && !ImmediateChanges)
+            return;
+        assign(e.Value?.ToString() ?? "");
+        if (input == ImmediateChanges)
+            await ChangedAsync();
+    }
+
+    async Task ChooseTypeAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? "";
+        if (value == OtherTypeValue)
+        {
+            // The current type stays until a name is typed.
+            _otherType = true;
+            _otherTypeText = "";
+            _otherTypeSeen = Draft.DocumentType;
+            _focusField = OtherTypeKey;
+            return;
+        }
+        _otherType = false;
+        if (string.Equals(value, Draft.DocumentType, StringComparison.Ordinal))
+            return;
+        Draft.DocumentType = value;
+        await ChangedAsync();
+    }
+
+    void SetOtherType(string value)
+    {
+        _otherTypeText = value;
+        _otherTypeSeen = value;
+        Draft.DocumentType = value;
+    }
+
+    async Task RemoveTypeAsync()
+    {
+        _shown.Remove(TypeKey);
+        _removed.Add(TypeKey);
+        _otherType = false;
+        if (Draft.DocumentType.Length == 0) return;
+        Draft.DocumentType = "";
+        await ChangedAsync();
+    }
+
+    async Task RemoveFieldAsync(DraftField field)
+    {
+        _shown.Remove(FieldKey(field.Name));
+        _removed.Add(FieldKey(field.Name));
+        if (field.Value.Length == 0) return;
+        field.Value = "";
+        await ChangedAsync();
+    }
+
+    IEnumerable<string> Problems(string fieldId) => ErrorsByField.TryGetValue(fieldId, out var errors) ? errors : [];
+    bool HasProblems(string fieldId) => ErrorsByField.ContainsKey(fieldId);
+    string AriaInvalid(string fieldId) => HasProblems(fieldId) ? "true" : "false";
+    string? ErrorDescription(string fieldId) => HasProblems(fieldId) ? fieldId + "-error" : null;
+    string InputClass(string fieldId, string? width = null) => $"input {width} {(HasProblems(fieldId) ? "input-invalid" : "")}";
+
+    RenderFragment Errors(string fieldId) => builder =>
+    {
+        var errors = Problems(fieldId).ToArray();
+        if (errors.Length == 0) return;
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "id", fieldId + "-error");
+        builder.AddAttribute(2, "class", "mt-2 space-y-1 text-sm font-medium text-brick-700");
+        foreach (var error in errors)
+        {
+            builder.OpenElement(3, "p");
+            builder.AddContent(4, error);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    RenderFragment SourceLink(string key) => builder =>
+    {
+        if (SourcePage?.Invoke(key) is not { } page) return;
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "type", "button");
+        builder.AddAttribute(2, "class", "mt-1 text-sm font-semibold text-lagoon-700 underline");
+        builder.AddAttribute(3, "onclick", EventCallback.Factory.Create(this, () => ShowSource.InvokeAsync(page)));
+        builder.AddContent(4, Text.Format("Metadata.SourcePage", page));
+        builder.CloseElement();
+    };
+
+    async Task AddTagAsync()
+    {
+        var tag = _newTag?.Trim();
+        _newTag = null;
+        var changed = Task.CompletedTask;
+        if (!string.IsNullOrEmpty(tag) && !Draft.Tags.Contains(tag))
+        {
+            Draft.Tags.Add(tag);
+            Draft.RejectedTags.Remove(tag);
+            changed = ChangedAsync();
+        }
+        await PendingTagChanged.InvokeAsync(false);
+        await changed;
+    }
+
+    async Task SetPendingTagAsync(ChangeEventArgs e)
+    {
+        _newTag = e.Value?.ToString();
+        var tag = _newTag?.Trim();
+        await PendingTagChanged.InvokeAsync(!string.IsNullOrEmpty(tag) && !Draft.Tags.Contains(tag));
+    }
+
+    // What Kenny offers and the reviewer has neither taken nor removed.
+    List<ValueCheck> Suggestions() => (HeldBackFor?.Invoke(TargetKind.Tag, null) ?? [])
+        .Where(check => !Draft.Tags.Contains(check.Value) && !Draft.RejectedTags.Contains(check.Value))
+        .DistinctBy(check => check.Value)
+        .ToList();
+
+    ValueCheck? Explanation(string tag) =>
+        TagChecks?.Invoke(tag).FirstOrDefault(check => check.Signals is { Count: > 0 });
+
+    ValueCheck? OpenExplanation(List<ValueCheck> suggestions) =>
+        _why is null ? null
+        : suggestions.FirstOrDefault(check => check.Value == _why) ?? (Draft.Tags.Contains(_why) ? Explanation(_why) : null);
+
+    void ToggleWhy(string tag) => _why = _why == tag ? null : tag;
+
+    async Task AddSuggestionAsync(ValueCheck check)
+    {
+        var next = After(check);
+        await UseSuggestion.InvokeAsync(check);
+        await FocusNextAsync(next);
+    }
+
+    async Task DismissSuggestionAsync(ValueCheck check)
+    {
+        var next = After(check);
+        Draft.RejectedTags.Add(check.Value);
+        await ChangedAsync();
+        await FocusNextAsync(next);
+    }
+
+    async Task AddAllAsync(List<ValueCheck> suggestions)
+    {
+        foreach (var check in suggestions)
+            await UseSuggestion.InvokeAsync(check);
+        await FocusNextAsync(null);
+    }
+
+    Task SuggestionKeyAsync(KeyboardEventArgs e, ValueCheck check) =>
+        e.Key is "Delete" or "Backspace" ? DismissSuggestionAsync(check) : Task.CompletedTask;
+
+    // The handled chip disappears; the keyboard goes on to the next suggestion, or back to the tag field.
+    string? After(ValueCheck handled)
+    {
+        var rest = Suggestions().Select(check => check.Value).ToList();
+        var at = rest.IndexOf(handled.Value);
+        rest.Remove(handled.Value);
+        return rest.Count == 0 ? null : rest[Math.Clamp(at, 0, rest.Count - 1)];
+    }
+
+    async Task FocusNextAsync(string? suggestion)
+    {
+        if (suggestion is not null && _suggestionButtons.TryGetValue(suggestion, out var button))
+            await button.FocusAsync();
+        else
+            await _tagInput.FocusAsync();
+    }
+
+    Task TagKeyAsync(KeyboardEventArgs e) => e.Key == "Enter" ? AddTagAsync() : Task.CompletedTask;
+    async Task RemoveTagAsync(string tag)
+    {
+        Draft.Tags.Remove(tag);
+        if (!Draft.RejectedTags.Contains(tag)) Draft.RejectedTags.Add(tag);
+        await ChangedAsync();
+    }
+    async Task SetDateAsync(ChangeEventArgs e) { Draft.Date = e.Value?.ToString() ?? ""; await ChangedAsync(); }
+}

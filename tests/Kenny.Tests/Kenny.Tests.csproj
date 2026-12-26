@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <!-- Test method names describe behaviour with underscores (AGENTS.md). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="WireMock.Net" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Escl/Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Rules/Parity/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transfer/Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kenny.Core\Kenny.Core.csproj" />
+    <ProjectReference Include="..\..\src\Kenny.Web\Kenny.Web.csproj" />
+    <ProjectReference Include="..\..\tools\Kenny.FakeScanner\Kenny.FakeScanner.csproj" />
+    <ProjectReference Include="..\..\tools\Kenny.RecoveryRehearsal\Kenny.RecoveryRehearsal.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../VERSION" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../examples/context.example.json" Link="examples/context.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/context.example.json" Link="docs/context.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The tests run the PostgreSQL image pinned here, and check that the NAS template pins the same. -->
+    <None Include="../../deploy/dev/compose.yml" Link="deploy/dev/compose.yml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../deploy/docker-compose.yml" Link="deploy/docker-compose.yml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Kenny.Web/appsettings.json" Link="logging/appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Kenny.Web/appsettings.Development.json" Link="logging/appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+@using Kenny.Core.Jobs
+
+@if (Problems.Any())
+{
+    <div id="@FieldId-error" class="mt-1 text-sm text-brick-700">
+        @foreach (var problem in Problems)
+        {
+            <p>@Text.For(problem)</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string FieldId { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IEnumerable<DraftProblem> Problems { get; set; } = [];
+}

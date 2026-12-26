@@ -1,0 +1,12 @@
+@page "/not-found"
+@attribute [AllowAnonymous]
+@layout MainLayout
+
+<PageTitle>@Text["NotFound.Title"] – Kenny</PageTitle>
+
+<section class="mx-auto mt-6 flex max-w-lg flex-col items-center gap-3 text-center">
+    <img src="@Assets["img/kenny-review.webp"]" alt="" width="512" height="512" class="size-40" />
+    <h1 class="mt-2">@Text["NotFound.Heading"]</h1>
+    <p class="muted">@Text["NotFound.Body"]</p>
+    <a href="" class="btn btn-primary mt-3 no-underline hover:no-underline">@Text["Common.BackToScanners"]</a>
+</section>

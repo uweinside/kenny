@@ -1,0 +1,471 @@
+AccountRecord.changed: DateTimeOffset required
+AccountRecord.created: DateTimeOffset required
+AccountRecord.disabled: Boolean required
+AccountRecord.displayName: String required
+AccountRecord.id: Int32 required
+AccountRecord.isAdmin: Boolean required
+AccountRecord.language: String required
+AccountRecord.lastPreset: String
+AccountRecord.lastScanner: String
+AccountRecord.lastSignIn: DateTimeOffset
+AccountRecord.username: String required
+AiTaskCheckRecord.check: String required
+AiTaskCheckRecord.decision: String required
+AiTaskCheckRecord.reason: String
+AiTaskCheckRecord.target: String required
+AiTaskRecord.checkVersion: String required
+AiTaskRecord.checks: list of AiTaskCheckRecord required
+AiTaskRecord.completed: DateTimeOffset
+AiTaskRecord.completionTokens: Int32 required
+AiTaskRecord.documentId: Guid
+AiTaskRecord.id: Int64 required
+AiTaskRecord.jobId: String
+AiTaskRecord.microUsd: Int64 required
+AiTaskRecord.model: String required
+AiTaskRecord.name: String required
+AiTaskRecord.outcome: String
+AiTaskRecord.promptTokens: Int32 required
+AiTaskRecord.promptVersion: Int32 required
+AiTaskRecord.provider: String required
+AiTaskRecord.requests: Int32 required
+AiTaskRecord.source: String
+AiTaskRecord.sourceItemId: String
+AiTaskRecord.sourcePart: Int32
+AiTaskRecord.started: DateTimeOffset required
+AiTaskRecord.state: AiTaskState required
+AiTaskState = Cancelled
+AiTaskState = Failed
+AiTaskState = Running
+AiTaskState = Skipped
+AiTaskState = Succeeded
+AnalysisProblem = DailyLimit
+AnalysisProblem = InvalidReply
+AnalysisProblem = ModelNotFound
+AnalysisProblem = NoContext
+AnalysisProblem = NoKey
+AnalysisProblem = NoText
+AnalysisProblem = PaymentRequired
+AnalysisProblem = RateLimited
+AnalysisProblem = Refused
+AnalysisProblem = ServerError
+AnalysisProblem = TokenLimit
+AnalysisProblem = Unauthorized
+AnalysisProblem = Unreachable
+ArchiveCompatibility.minimumReaderVersion: Int32 required
+ArchiveCompatibility.requiredCapabilities: list of String required
+AssetPageRecord.number: Int32 required
+AssetPageRecord.pageId: Guid required
+AssetRecord.file: String required
+AssetRecord.id: Guid required
+AssetRecord.kind: DocumentAssetKind required
+AssetRecord.mediaType: String required
+AssetRecord.pages: list of AssetPageRecord required
+ChecksumFile.files: Int64 required
+ChecksumFile.path: String required
+ChecksumFile.sha256: String required
+CorrectionRecord.after: MetadataRecord required
+CorrectionRecord.before: MetadataRecord required
+CorrectionRecord.id: Guid required
+CorrectionRecord.reviewedAt: DateTimeOffset required
+CorrectionRecord.reviewedBy: String required
+CorrectionRecord.reviewedById: Int32 required
+CorrectionRecord.revision: Int32 required
+CorrectionRuleRecord.createdAt: DateTimeOffset required
+CorrectionRuleRecord.householdVisible: Boolean required
+CorrectionRuleRecord.id: Guid required
+CorrectionRuleRecord.match: String required
+CorrectionRuleRecord.ownerId: Int32 required
+CorrectionRuleRecord.reason: String
+CorrectionRuleRecord.replacement: String required
+CorrectionRuleRecord.target: CorrectionRuleTarget required
+CorrectionRuleRecord.targetName: String required
+CorrectionRuleTarget = Correspondent
+CorrectionRuleTarget = CustomField
+CorrectionRuleTarget = Date
+CorrectionRuleTarget = DocumentType
+CorrectionRuleTarget = Tag
+CorrectionRuleTarget = Title
+CostKind = Chat
+CostKind = Embedding
+CostKind = Ocr
+CostRecord.documentId: Guid
+CostRecord.jobId: String
+CostRecord.kind: CostKind required
+CostRecord.microUsd: Int64 required
+CostRecord.model: String required
+CostRecord.provider: String required
+CostRecord.reserved: Boolean required
+CostRecord.source: String
+CostRecord.sourceItemId: String
+CostRecord.sourcePart: Int32
+CostRecord.taskId: Int64
+CostRecord.time: DateTimeOffset required
+CostRecord.units: Int32 required
+DataFile.bytes: Int64 required
+DataFile.path: String required
+DataFile.records: Int64 required
+DataFile.sha256: String required
+DeletedSourceRecord.deletedAt: DateTimeOffset required
+DeletedSourceRecord.id: Guid required
+DeletedSourceRecord.source: String required
+DeletedSourceRecord.sourceItemId: String required
+DeletedSourceRecord.sourcePart: Int32 required
+DocumentAssetKind = ArchivePdf
+DocumentAssetKind = Original
+DocumentAssetKind = Preview
+DocumentFieldKind = Boolean
+DocumentFieldKind = Date
+DocumentFieldKind = Money
+DocumentFieldKind = Number
+DocumentFieldKind = Text
+DocumentFieldKind = WholeNumber
+DocumentRecord.assets: list of AssetRecord required
+DocumentRecord.corrections: list of CorrectionRecord required
+DocumentRecord.correspondentId: Int32
+DocumentRecord.documentDate: DateOnly
+DocumentRecord.fields: list of FieldValueRecord required
+DocumentRecord.filedAt: DateTimeOffset
+DocumentRecord.householdVisible: Boolean required
+DocumentRecord.id: Guid required
+DocumentRecord.jobIds: list of String required
+DocumentRecord.ownerId: Int32 required
+DocumentRecord.pages: list of PageRecord required
+DocumentRecord.reviewEvidence: list of ReviewEvidenceRecord required
+DocumentRecord.reviewedAt: DateTimeOffset
+DocumentRecord.reviewedBy: String
+DocumentRecord.revision: Int32 required
+DocumentRecord.source: String required
+DocumentRecord.sourceItemId: String required
+DocumentRecord.sourceMetadata: JsonElement
+DocumentRecord.sourcePart: Int32 required
+DocumentRecord.summary: String required
+DocumentRecord.tagIds: list of Int32 required
+DocumentRecord.title: String required
+DocumentRecord.trashedAt: DateTimeOffset
+DocumentRecord.typeId: Int32
+EmbeddingModel.dimensions: Int32 required
+EmbeddingModel.model: String required
+EmbeddingModel.records: Int64 required
+EmbeddingRecord.documentId: Guid required
+EmbeddingRecord.documentRevision: Int32 required
+EmbeddingRecord.engine: PageTextEngine
+EmbeddingRecord.indexedAt: DateTimeOffset required
+EmbeddingRecord.model: String required
+EmbeddingRecord.pageId: Guid
+EmbeddingRecord.sourceId: String required
+EmbeddingRecord.vector: Byte[] required
+EvidenceGrade = Fragments
+EvidenceGrade = Normalised
+EvidenceGrade = Open
+EvidenceGrade = Verbatim
+FieldRecord.id: Int32 required
+FieldRecord.kind: DocumentFieldKind required
+FieldRecord.name: String required
+FieldValueRecord.boolean: Boolean
+FieldValueRecord.currency: String
+FieldValueRecord.date: DateOnly
+FieldValueRecord.fieldId: Int32 required
+FieldValueRecord.kind: DocumentFieldKind required
+FieldValueRecord.number: Decimal
+FieldValueRecord.text: String
+FieldValueRecord.wholeNumber: Int64
+FileTotals.bytes: Int64 required
+FileTotals.files: Int64 required
+GeneralSettingsRecord.dailyLimitUsd: Decimal
+GeneralSettingsRecord.dateFormat: String
+GeneralSettingsRecord.retentionDays: Int32
+GeneralSettingsRecord.sessionDays: Int32
+GeneralSettingsRecord.timeFormat: String
+IssueKind = Discrepancy
+IssueKind = UnresolvedLink
+IssueKind = Unsupported
+JobRecord.analysisProblem: AnalysisProblem
+JobRecord.blankPages: Int32 required
+JobRecord.chatCompletionTokens: Int32 required
+JobRecord.chatMs: Int64 required
+JobRecord.chatPromptTokens: Int32 required
+JobRecord.costMicroUsd: Int64 required
+JobRecord.created: DateTimeOffset required
+JobRecord.documentId: Guid
+JobRecord.exactDuplicate: Boolean required
+JobRecord.id: String required
+JobRecord.mistralCharacters: Int32 required
+JobRecord.mistralMs: Int64 required
+JobRecord.mistralPages: Int32 required
+JobRecord.mistralProblem: MistralOcrProblem
+JobRecord.mode: ScanMode required
+JobRecord.originalFile: String
+JobRecord.originalFileName: String
+JobRecord.pages: Int32 required
+JobRecord.preset: String required
+JobRecord.processingProblem: ProcessingProblem
+JobRecord.promptVersion: Int32
+JobRecord.reviewed: DateTimeOffset
+JobRecord.reviewedBy: String
+JobRecord.scanProblem: ScanProblem
+JobRecord.scanner: String required
+JobRecord.scanning: Boolean required
+JobRecord.source: JobSource required
+JobRecord.state: JobState required
+JobRecord.step: ProcessingStep
+JobRecord.tagProblem: AnalysisProblem
+JobRecord.tesseractCharacters: Int32 required
+JobRecord.tesseractMs: Int64 required
+JobRecord.textSource: PageTextEngine
+JobRecord.updated: DateTimeOffset required
+JobRecord.user: String required
+JobSource = Pdf
+JobSource = Scanner
+JobState = Cancelled
+JobState = Done
+JobState = Failed
+JobState = Processing
+JobState = Review
+JobState = Scanning
+MaintenanceChangeRecord.completed: DateTimeOffset
+MaintenanceChangeRecord.correctionRevision: Int32
+MaintenanceChangeRecord.documentId: Guid required
+MaintenanceChangeRecord.draft: JsonElement required
+MaintenanceChangeRecord.id: Guid required
+MaintenanceChangeRecord.revision: Int32 required
+MaintenanceChangeRecord.state: MaintenanceSessionChangeState required
+MaintenanceImpact = High
+MaintenanceImpact = Low
+MaintenanceImpact = Medium
+MaintenanceItemRecord.changes: list of MaintenanceChangeRecord required
+MaintenanceItemRecord.decided: DateTimeOffset
+MaintenanceItemRecord.decision: MaintenanceSessionDecision
+MaintenanceItemRecord.documentIds: list of Guid required
+MaintenanceItemRecord.evidence: JsonElement required
+MaintenanceItemRecord.id: Guid required
+MaintenanceItemRecord.impact: MaintenanceImpact required
+MaintenanceItemRecord.impactScore: Int32 required
+MaintenanceItemRecord.kind: MaintenanceSuggestionKind required
+MaintenanceItemRecord.problem: String
+MaintenanceItemRecord.rank: Int32 required
+MaintenanceItemRecord.state: MaintenanceSessionItemState required
+MaintenanceItemRecord.stopAfter: Boolean required
+MaintenanceItemRecord.suggestionId: String required
+MaintenanceSessionChangeState = Attempting
+MaintenanceSessionChangeState = Changed
+MaintenanceSessionChangeState = Pending
+MaintenanceSessionChangeState = Recovered
+MaintenanceSessionChangeState = Unchanged
+MaintenanceSessionDecision = Confirm
+MaintenanceSessionDecision = KeepSeparate
+MaintenanceSessionDecision = Skip
+MaintenanceSessionItemState = Applying
+MaintenanceSessionItemState = Decided
+MaintenanceSessionItemState = Failed
+MaintenanceSessionItemState = Pending
+MaintenanceSessionRecord.created: DateTimeOffset required
+MaintenanceSessionRecord.id: Guid required
+MaintenanceSessionRecord.items: list of MaintenanceItemRecord required
+MaintenanceSessionRecord.ownerId: Int32 required
+MaintenanceSessionRecord.state: MaintenanceSessionState required
+MaintenanceSessionRecord.updated: DateTimeOffset required
+MaintenanceSessionRecord.visibleDocumentCount: Int32 required
+MaintenanceSessionState = Active
+MaintenanceSessionState = Completed
+MaintenanceSessionState = Stopped
+MaintenanceSuggestionKind = DuplicateOriginal
+MaintenanceSuggestionKind = InconsistentCorrespondent
+MaintenanceSuggestionKind = MissingTypedField
+MaintenanceSuggestionKind = PoorOcr
+Manifest.checksums: ChecksumFile required
+Manifest.compatibility: ArchiveCompatibility required
+Manifest.createdAt: DateTimeOffset required
+Manifest.data: list of DataFile required
+Manifest.derivatives: FileTotals required
+Manifest.embeddingModels: list of EmbeddingModel required
+Manifest.encrypted: Boolean required
+Manifest.excluded: list of String required
+Manifest.exportId: Guid required
+Manifest.format: String required
+Manifest.formatVersion: Int32 required
+Manifest.jobFiles: FileTotals required
+Manifest.originals: FileTotals required
+Manifest.source: SourceApplication required
+MetadataFieldRecord.id: Int32 required
+MetadataFieldRecord.kind: DocumentFieldKind required
+MetadataFieldRecord.name: String required
+MetadataFieldRecord.value: String required
+MetadataRecord.correspondent: String
+MetadataRecord.documentDate: DateOnly
+MetadataRecord.fields: list of MetadataFieldRecord required
+MetadataRecord.summary: String required
+MetadataRecord.tags: list of String required
+MetadataRecord.title: String required
+MetadataRecord.type: String
+MistralOcrProblem = DailyLimit
+MistralOcrProblem = EmptyText
+MistralOcrProblem = InvalidResponse
+MistralOcrProblem = NoKey
+MistralOcrProblem = PaymentRequired
+MistralOcrProblem = RateLimited
+MistralOcrProblem = ServerError
+MistralOcrProblem = Unauthorized
+MistralOcrProblem = Unreachable
+NameRecord.id: Int32 required
+NameRecord.name: String required
+PageRecord.id: Guid required
+PageRecord.number: Int32 required
+PageRecord.sourceNumber: Int32 required
+PageTextEngine = Embedded
+PageTextEngine = Mistral
+PageTextEngine = Tesseract
+PageTextRecord.documentId: Guid required
+PageTextRecord.engine: PageTextEngine required
+PageTextRecord.pageId: Guid required
+PageTextRecord.text: String required
+PaperlessImportCheckpointState = Failed
+PaperlessImportCheckpointState = Filed
+PaperlessImportCheckpointState = Pending
+PaperlessImportCheckpointState = PermanentlyDeleted
+PaperlessImportIssueOrigin = DryRun
+PaperlessImportIssueOrigin = Execution
+PaperlessImportIssueRecord.field: String required
+PaperlessImportIssueRecord.fieldId: Int32
+PaperlessImportIssueRecord.importId: Guid required
+PaperlessImportIssueRecord.kind: IssueKind required
+PaperlessImportIssueRecord.origin: PaperlessImportIssueOrigin required
+PaperlessImportIssueRecord.reason: String required
+PaperlessImportIssueRecord.relatedId: Int32
+PaperlessImportIssueRecord.source: SourceKind required
+PaperlessImportIssueRecord.sourceId: Int32 required
+PaperlessImportItemRecord.attempts: Int32 required
+PaperlessImportItemRecord.completed: DateTimeOffset
+PaperlessImportItemRecord.documentId: Guid
+PaperlessImportItemRecord.expectedSha256: String required
+PaperlessImportItemRecord.importId: Guid required
+PaperlessImportItemRecord.problem: String
+PaperlessImportItemRecord.sourceItemId: String required
+PaperlessImportItemRecord.sourcePart: Int32 required
+PaperlessImportItemRecord.state: PaperlessImportCheckpointState required
+PaperlessImportJobState = Completed
+PaperlessImportJobState = Failed
+PaperlessImportJobState = Paused
+PaperlessImportJobState = Prepared
+PaperlessImportJobState = Running
+PaperlessImportMode = AiMetadata
+PaperlessImportMode = Exact
+PaperlessImportRecord.created: DateTimeOffset required
+PaperlessImportRecord.expectedDistinctOriginals: Int32 required
+PaperlessImportRecord.expectedDocuments: Int32 required
+PaperlessImportRecord.expectedFieldValues: Int32 required
+PaperlessImportRecord.expectedOriginalReferences: Int32 required
+PaperlessImportRecord.expectedRelationshipReferences: Int32 required
+PaperlessImportRecord.expectedSourceRows: Int32 required
+PaperlessImportRecord.expectedTagAssignments: Int32 required
+PaperlessImportRecord.id: Guid required
+PaperlessImportRecord.mode: PaperlessImportMode required
+PaperlessImportRecord.ownerId: Int32 required
+PaperlessImportRecord.planSha256: String required
+PaperlessImportRecord.sourceNamespace: String required
+PaperlessImportRecord.state: PaperlessImportJobState required
+PaperlessImportRecord.updated: DateTimeOffset required
+ProcessingProblem = Error
+ProcessingProblem = Interrupted
+ProcessingProblem = TesseractFailed
+ProcessingProblem = ToolMissing
+ProcessingProblem = UnsupportedPageFormat
+ProcessingStep = Analysing
+ProcessingStep = Enhancing
+ProcessingStep = MistralOcr
+ProcessingStep = Tesseract
+ProcessingStep = Waiting
+ResearchWorkspaceRecord.accountId: Int32 required
+ResearchWorkspaceRecord.changed: DateTimeOffset required
+ResearchWorkspaceRecord.state: JsonElement required
+ReviewEvidenceRecord.evidenceGrade: EvidenceGrade required
+ReviewEvidenceRecord.grade: ValueGrade required
+ReviewEvidenceRecord.quote: String required
+ReviewEvidenceRecord.reason: ReviewReason
+ReviewEvidenceRecord.target: TargetKind required
+ReviewEvidenceRecord.targetName: String required
+ReviewEvidenceRecord.value: String required
+ReviewReason = CheckAmount
+ReviewReason = CheckDateReference
+ReviewReason = CheckDepotNumber
+ReviewReason = CheckIssuer
+ReviewReason = CheckNumber
+ReviewReason = CheckPaymentDate
+ReviewReason = CutOffInsteadOfPeriod
+ReviewReason = DateFormat
+ReviewReason = InheritanceNotEvidenced
+ReviewReason = LabelOnlyInText
+ReviewReason = ManualOnly
+ReviewReason = ModelDisagrees
+ReviewReason = MultipleDocuments
+ReviewReason = MultipleValues
+ReviewReason = NameOnlyInText
+ReviewReason = NoClearCustomerNumber
+ReviewReason = NoProductReference
+ReviewReason = NoTextMatch
+ReviewReason = NotAnInvoice
+ReviewReason = OneTagSignal
+ReviewReason = OutsideRules
+ReviewReason = OwnSide
+ReviewReason = PeriodDerived
+ReviewReason = SuggestOnly
+ReviewReason = TypeMismatch
+ReviewReason = TypeWithoutQuote
+ReviewReason = VehicleConflict
+ScanMode = Duplex
+ScanMode = PageByPage
+ScanMode = Simplex
+ScanProblem = Aborted
+ScanProblem = Busy
+ScanProblem = Cancelled
+ScanProblem = DoorOpen
+ScanProblem = Error
+ScanProblem = FeederEmpty
+ScanProblem = Interrupted
+ScanProblem = InvalidResponse
+ScanProblem = NoPage
+ScanProblem = NotReady
+ScanProblem = PageTimeout
+ScanProblem = PaperJam
+ScanProblem = Refused
+ScanProblem = Unreachable
+ScannerRecord.esclRoot: String required
+ScannerRecord.name: String required
+ScannerRecord.url: String required
+SettingsRecord.archiveContext: JsonElement
+SettingsRecord.changed: DateTimeOffset required
+SettingsRecord.changedBy: String required
+SettingsRecord.contextTagsAdded: Boolean
+SettingsRecord.general: GeneralSettingsRecord
+SettingsRecord.scanners: list of ScannerRecord
+SourceApplication.name: String required
+SourceApplication.version: String required
+SourceKind = Correspondent
+SourceKind = CustomField
+SourceKind = Document
+SourceKind = DocumentType
+SourceKind = StoragePath
+SourceKind = Tag
+TagMode = Manual
+TagMode = Prefill
+TagMode = Suggest
+TagReach = Direct
+TagReach = Mentioned
+TagRecord.definitionChanged: DateTimeOffset required
+TagRecord.exclusion: String required
+TagRecord.id: Int32 required
+TagRecord.mode: TagMode required
+TagRecord.name: String required
+TagRecord.reach: TagReach required
+TagRecord.rule: String required
+TagRecord.subjects: list of TagSubjectRecord required
+TagSubjectRecord.name: String required
+TagSubjectRecord.terms: list of String required
+TargetKind = Correspondent
+TargetKind = Date
+TargetKind = DocumentType
+TargetKind = Field
+TargetKind = Tag
+ValueGrade = HeldBack
+ValueGrade = Manual
+ValueGrade = Review
+ValueGrade = TextMatch

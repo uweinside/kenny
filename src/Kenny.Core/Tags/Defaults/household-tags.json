@@ -1,0 +1,305 @@
+[
+  {
+    "en": {
+      "name": "Health",
+      "rule": "Medical care of a person: bills, findings, reports, prescriptions, treatment plans and appointments from doctors, dentists, hospitals, therapists, laboratories, pharmacies and opticians, vaccinations, medical aids, and a health insurer's decision or settlement for a specific treatment.",
+      "exclusion": "Contributions, membership and policies of a health insurer without a specific treatment, long-term care, and veterinary care."
+    },
+    "de": {
+      "name": "Gesundheit",
+      "rule": "Medizinische Versorgung eines Menschen: Rechnungen, Befunde, Berichte, Rezepte, Heil- und Kostenpläne und Termine von Ärzten, Zahnärzten, Krankenhäusern, Therapeuten, Laboren, Apotheken und Optikern, Impfungen, Hilfsmittel sowie Entscheidungen und Abrechnungen der Krankenversicherung zu einer bestimmten Behandlung.",
+      "exclusion": "Beiträge, Mitgliedschaft und Policen der Krankenversicherung ohne bestimmte Behandlung, Pflege und Tierarzt."
+    }
+  },
+  {
+    "en": {
+      "name": "Insurance",
+      "rule": "A private or statutory insurance contract or an insurance claim: policies, premium invoices, changes of terms or premiums, claim reports and settlements, confirmations of cover and cancellations, for example for health, liability, household contents, buildings, vehicles, legal costs, accident or life.",
+      "exclusion": "Documents that only mention that someone or something is insured, the statutory pension insurance, and extended warranties for a purchase."
+    },
+    "de": {
+      "name": "Versicherung",
+      "rule": "Ein privater oder gesetzlicher Versicherungsvertrag oder ein Versicherungsfall: Policen, Beitragsrechnungen, Änderungen von Bedingungen oder Beiträgen, Schadenmeldungen und Regulierungen, Versicherungsbestätigungen und Kündigungen, zum Beispiel für Kranken-, Haftpflicht-, Hausrat-, Gebäude-, Kfz-, Rechtsschutz-, Unfall- oder Lebensversicherung.",
+      "exclusion": "Dokumente, die eine Versicherung nur erwähnen, die gesetzliche Rentenversicherung und Garantieverlängerungen für einen Kauf."
+    }
+  },
+  {
+    "mode": "Suggest",
+    "en": {
+      "name": "Taxes",
+      "rule": "Likely to be needed for a household's tax return: tax assessments and letters from the tax office, annual certificates for wages, pensions, interest, insurance contributions or donations, invoices for tax advice, and invoices or receipts for expenses that are commonly deductible, such as work equipment, training, childcare, tradespeople and household services, care, medical costs, donations and costs of a rented-out property.",
+      "exclusion": "Everyday purchases, and documents that only show value added tax or a tax number."
+    },
+    "de": {
+      "name": "Steuer",
+      "rule": "Wahrscheinlich für die Steuererklärung eines Haushalts nötig: Steuerbescheide und Schreiben des Finanzamts, Jahresbescheinigungen über Lohn, Rente, Zinsen, Versicherungsbeiträge oder Spenden, Rechnungen für Steuerberatung sowie Rechnungen und Belege über häufig absetzbare Ausgaben wie Arbeitsmittel, Fortbildung, Kinderbetreuung, Handwerker und haushaltsnahe Dienstleistungen, Pflege, Krankheitskosten, Spenden und Kosten einer vermieteten Immobilie.",
+      "exclusion": "Alltägliche Einkäufe und Dokumente, die nur Umsatzsteuer oder eine Steuernummer nennen."
+    }
+  },
+  {
+    "en": {
+      "name": "Home",
+      "rule": "Living in, renting or owning a house or flat: tenancy agreements, rent changes, handover records, letters from a landlord or property manager, annual service charge statements, owners' meetings, buying or selling a property, mortgages, property tax and building permits.",
+      "exclusion": "The household's own contracts for electricity, gas, water or internet, repairs by tradespeople, and documents where the home is only the postal address."
+    },
+    "de": {
+      "name": "Wohnen",
+      "rule": "Wohnen, Mieten oder Besitzen eines Hauses oder einer Wohnung: Mietverträge, Mieterhöhungen, Übergabeprotokolle, Schreiben von Vermieter oder Hausverwaltung, Nebenkosten- und Hausgeldabrechnungen, Eigentümerversammlungen, Kauf oder Verkauf einer Immobilie, Baufinanzierung, Grundsteuer und Baugenehmigungen.",
+      "exclusion": "Eigene Verträge für Strom, Gas, Wasser oder Internet, Reparaturen durch Handwerker und Dokumente, in denen die Wohnung nur die Postanschrift ist."
+    }
+  },
+  {
+    "en": {
+      "name": "Energy & utilities",
+      "rule": "Supply contracts and bills for electricity, gas, heating oil, district heating, water, sewage and waste collection: contracts, price changes, meter readings, instalments, annual bills, and the feed-in from a solar system.",
+      "exclusion": "A landlord's or property manager's service charge statement, internet and phone, and fuel for vehicles."
+    },
+    "de": {
+      "name": "Energie & Versorgung",
+      "rule": "Versorgung mit Strom, Gas, Heizöl, Fernwärme und Wasser sowie Abwasser und Müllabfuhr: Verträge, Preisänderungen, Zählerstände, Abschläge, Jahresabrechnungen und die Einspeisung aus einer Solaranlage.",
+      "exclusion": "Nebenkostenabrechnungen von Vermieter oder Hausverwaltung, Internet und Telefon sowie Kraftstoff für Fahrzeuge."
+    }
+  },
+  {
+    "en": {
+      "name": "Repairs & maintenance",
+      "rule": "Work on the home, garden or household appliances by a tradesperson or service company: quotes, orders, invoices, inspection and maintenance records, for example for heating, plumbing, electrics, roof, painting, chimney or an appliance repair.",
+      "exclusion": "Workshop and inspection of vehicles, and buying goods without any work being done."
+    },
+    "de": {
+      "name": "Handwerker & Reparaturen",
+      "rule": "Arbeiten an Haus, Wohnung, Garten oder Haushaltsgeräten durch Handwerker oder Servicebetriebe: Angebote, Aufträge, Rechnungen, Prüf- und Wartungsnachweise, zum Beispiel für Heizung, Sanitär, Elektrik, Dach, Malerarbeiten, Schornsteinfeger oder eine Gerätereparatur.",
+      "exclusion": "Werkstatt und Prüfung von Fahrzeugen sowie Warenkäufe ohne Arbeitsleistung."
+    }
+  },
+  {
+    "en": {
+      "name": "Internet & phone",
+      "rule": "Contracts and bills for internet, landline, mobile phone and cable TV: orders, contract changes, bills, SIM cards, number transfers, faults and cancellations.",
+      "exclusion": "Buying a phone or router without a contract, streaming services, and documents that only give a phone number or web address."
+    },
+    "de": {
+      "name": "Internet & Telefon",
+      "rule": "Verträge und Rechnungen für Internet, Festnetz, Mobilfunk und Kabelfernsehen: Aufträge, Vertragsänderungen, Rechnungen, SIM-Karten, Rufnummernmitnahme, Störungen und Kündigungen.",
+      "exclusion": "Kauf eines Telefons oder Routers ohne Vertrag, Streamingdienste und Dokumente, die nur eine Telefonnummer oder Webadresse nennen."
+    }
+  },
+  {
+    "en": {
+      "name": "Subscriptions & memberships",
+      "rule": "Recurring private services and memberships: streaming, newspapers and magazines, software, gym, clubs and associations, public transport season tickets and the public broadcasting fee, including price changes and cancellations.",
+      "exclusion": "Insurance, energy, internet and phone contracts, bank accounts and one-off purchases."
+    },
+    "de": {
+      "name": "Abos & Mitgliedschaften",
+      "rule": "Laufende private Dienste und Mitgliedschaften: Streaming, Zeitungen und Zeitschriften, Software, Fitnessstudio, Vereine und Verbände, Zeitkarten für den Nahverkehr und der Rundfunkbeitrag, auch Preisänderungen und Kündigungen.",
+      "exclusion": "Versicherungen, Energie-, Internet- und Telefonverträge, Bankkonten und einmalige Käufe."
+    }
+  },
+  {
+    "en": {
+      "name": "Bank & investments",
+      "rule": "A relationship with a bank, broker or lender: account and card statements, account opening and terms, savings, securities and fund statements, dividends, personal loans, mortgages and credit agreements.",
+      "exclusion": "Invoices and letters that only give bank details or a payment method, and retirement products."
+    },
+    "de": {
+      "name": "Bank & Geldanlage",
+      "rule": "Die Beziehung zu einer Bank, einem Broker oder Kreditgeber: Konto- und Kartenabrechnungen, Kontoeröffnung und Bedingungen, Sparanlagen, Depot- und Fondsabrechnungen, Dividenden, Privatkredite, Baufinanzierung und Kreditverträge.",
+      "exclusion": "Rechnungen und Schreiben, die nur eine Bankverbindung oder Zahlungsart nennen, und Produkte zur Altersvorsorge."
+    }
+  },
+  {
+    "en": {
+      "name": "Work",
+      "rule": "A person's employment or job search: employment contracts, payslips, annual wage certificates, references, applications, leave and working hours, dismissal, unemployment benefit, and expenses paid for the job.",
+      "exclusion": "Work that a tradesperson or company does for the household, and documents that only name an employer."
+    },
+    "de": {
+      "name": "Arbeit",
+      "rule": "Beschäftigung oder Arbeitssuche einer Person: Arbeitsverträge, Gehaltsabrechnungen, Lohnsteuerbescheinigungen, Zeugnisse des Arbeitgebers, Bewerbungen, Urlaub und Arbeitszeit, Kündigung, Arbeitslosengeld und berufliche Ausgaben.",
+      "exclusion": "Arbeiten, die ein Handwerker oder Betrieb für den Haushalt ausführt, und Dokumente, die einen Arbeitgeber nur nennen."
+    }
+  },
+  {
+    "en": {
+      "name": "Pension & retirement",
+      "rule": "Income in old age and saving for it: statutory, company and private pensions, pension statements and decisions, contribution records, and annual statements of retirement savings.",
+      "exclusion": "Payslips that only list pension contributions, and general savings or investments."
+    },
+    "de": {
+      "name": "Rente & Altersvorsorge",
+      "rule": "Einkommen im Alter und Vorsorge dafür: gesetzliche, betriebliche und private Rente, Renteninformationen und Rentenbescheide, Versicherungsverlauf und jährliche Mitteilungen zur Altersvorsorge.",
+      "exclusion": "Gehaltsabrechnungen, die Rentenbeiträge nur aufführen, und allgemeine Geldanlagen."
+    }
+  },
+  {
+    "en": {
+      "name": "Family & children",
+      "rule": "Family life and raising children: pregnancy and birth, parental leave and parental allowance, child benefit, nursery and childcare, custody and maintenance, marriage, separation and adoption.",
+      "exclusion": "School and training, medical treatment, and documents that only list family members."
+    },
+    "de": {
+      "name": "Familie & Kinder",
+      "rule": "Familienleben und Kindererziehung: Schwangerschaft und Geburt, Elternzeit und Elterngeld, Kindergeld, Kita und Kinderbetreuung, Sorgerecht und Unterhalt, Heirat, Trennung und Adoption.",
+      "exclusion": "Schule und Ausbildung, medizinische Behandlungen und Dokumente, die Familienmitglieder nur aufzählen."
+    }
+  },
+  {
+    "en": {
+      "name": "School & education",
+      "rule": "Learning at any age: school letters, reports and certificates, enrolment, university, apprenticeship, courses and further training, tuition fees, student grants and loans.",
+      "exclusion": "Nursery and childcare, and references from an employer."
+    },
+    "de": {
+      "name": "Schule & Ausbildung",
+      "rule": "Lernen in jedem Alter: Schreiben der Schule, Schulzeugnisse und Abschlüsse, Anmeldung, Studium, Berufsausbildung, Kurse und Fortbildungen, Schul- und Studiengebühren, BAföG und Stipendien.",
+      "exclusion": "Kita und Kinderbetreuung sowie Arbeitszeugnisse."
+    }
+  },
+  {
+    "en": {
+      "name": "Vehicles",
+      "rule": "A car, motorcycle, bicycle, caravan or trailer of the household: purchase, leasing and sale, registration, vehicle tax, vehicle insurance, workshop and tyres, technical inspection, charging or fuel, parking and traffic fines.",
+      "exclusion": "Rental cars and taxis on a trip, public transport, and transport or delivery costs on an invoice."
+    },
+    "de": {
+      "name": "Fahrzeuge",
+      "rule": "Ein Auto, Motorrad, Fahrrad, Wohnwagen oder Anhänger des Haushalts: Kauf, Leasing und Verkauf, Zulassung, Kfz-Steuer, Kfz-Versicherung, Werkstatt und Reifen, Hauptuntersuchung, Laden oder Tanken, Parken und Bußgelder im Verkehr.",
+      "exclusion": "Mietwagen und Taxi auf Reisen, öffentliche Verkehrsmittel sowie Versand- oder Anfahrtskosten auf einer Rechnung."
+    }
+  },
+  {
+    "en": {
+      "name": "Travel",
+      "rule": "A private or business trip: bookings, tickets, itineraries and invoices for flights, trains, hotels, holiday homes, package tours and rental cars, visas, travel cancellation and passenger claims.",
+      "exclusion": "Daily commuting and public transport season tickets."
+    },
+    "de": {
+      "name": "Reisen",
+      "rule": "Eine private oder berufliche Reise: Buchungen, Tickets, Reisepläne und Rechnungen für Flüge, Bahn, Hotels, Ferienwohnungen, Pauschalreisen und Mietwagen, Visa, Reiserücktritt und Fahrgast- oder Fluggastrechte.",
+      "exclusion": "Tägliche Fahrten zur Arbeit und Zeitkarten für den Nahverkehr."
+    }
+  },
+  {
+    "en": {
+      "name": "Purchases & warranties",
+      "rule": "Buying durable goods, where the proof may be needed later: invoices and receipts for appliances, electronics, furniture, tools, clothing or jewellery, delivery notes, guarantees, extended warranties, returns and refunds.",
+      "exclusion": "Food and other consumables, services, tradespeople, tickets and vehicles."
+    },
+    "de": {
+      "name": "Einkäufe & Garantien",
+      "rule": "Kauf langlebiger Dinge, deren Nachweis später nötig sein kann: Rechnungen und Kassenbelege für Geräte, Elektronik, Möbel, Werkzeug, Kleidung oder Schmuck, Lieferscheine, Garantien, Garantieverlängerungen, Rückgaben und Erstattungen.",
+      "exclusion": "Lebensmittel und andere Verbrauchsgüter, Dienstleistungen, Handwerker, Tickets und Fahrzeuge."
+    }
+  },
+  {
+    "en": {
+      "name": "Authorities",
+      "rule": "Letters, applications, decisions and fee notices from or to a public authority, such as the town hall, registry office, immigration office, social welfare office or electoral office.",
+      "exclusion": "The tax office, courts, schools, public utilities, and the statutory health and pension insurance."
+    },
+    "de": {
+      "name": "Behörden",
+      "rule": "Schreiben, Anträge, Bescheide und Gebührenbescheide von einer oder an eine Behörde, zum Beispiel Stadt- oder Gemeindeverwaltung, Standesamt, Ausländerbehörde, Sozialamt oder Wahlamt.",
+      "exclusion": "Finanzamt, Gerichte, Schulen, kommunale Versorger sowie gesetzliche Kranken- und Rentenversicherung."
+    }
+  },
+  {
+    "en": {
+      "name": "IDs & certificates",
+      "rule": "The document itself proves a person's identity or status: passport, identity card, driving licence, residence permit, birth, marriage or death certificate, certificate of citizenship or registration of address.",
+      "exclusion": "Documents that only quote an ID number, school and work certificates, and insurance or tax certificates."
+    },
+    "de": {
+      "name": "Ausweise & Urkunden",
+      "rule": "Das Dokument selbst belegt Identität oder Personenstand: Reisepass, Personalausweis, Führerschein, Aufenthaltstitel, Geburts-, Heirats- oder Sterbeurkunde, Staatsangehörigkeitsausweis oder Meldebescheinigung.",
+      "exclusion": "Dokumente, die nur eine Ausweisnummer nennen, Schul- und Arbeitszeugnisse sowie Versicherungs- und Steuerbescheinigungen."
+    }
+  },
+  {
+    "en": {
+      "name": "Legal & disputes",
+      "rule": "A legal matter or a dispute: letters from or to lawyers, courts, notaries, consumer advice or debt collectors, formal objections, complaints about a claim, payment orders, settlements and judgments.",
+      "exclusion": "Ordinary contracts, general terms and conditions, a first payment reminder, and standard notices on the right to object."
+    },
+    "de": {
+      "name": "Recht & Streitfälle",
+      "rule": "Eine Rechtsangelegenheit oder ein Streit: Schreiben von oder an Anwälte, Gerichte, Notare, Verbraucherberatung oder Inkasso, Widersprüche und Einsprüche, bestrittene Forderungen, Mahnbescheide, Vergleiche und Urteile.",
+      "exclusion": "Gewöhnliche Verträge, allgemeine Geschäftsbedingungen, eine erste Zahlungserinnerung und übliche Rechtsbehelfs- oder Widerrufsbelehrungen."
+    }
+  },
+  {
+    "en": {
+      "name": "Precautions & estate",
+      "rule": "Arrangements for illness and death, and handling an estate: wills, inheritance contracts, powers of attorney, living wills, guardianship, probate, letters about an estate, funeral and grave.",
+      "exclusion": "Saving for retirement, and a power of attorney for a single routine errand."
+    },
+    "de": {
+      "name": "Vorsorge & Nachlass",
+      "rule": "Regelungen für Krankheit und Tod sowie die Abwicklung eines Nachlasses: Testament, Erbvertrag, Vorsorgevollmacht, Patientenverfügung, Betreuungsverfügung, Erbschein, Schreiben zu einem Erbfall, Bestattung und Grab.",
+      "exclusion": "Altersvorsorge und eine Vollmacht für eine einzelne alltägliche Erledigung."
+    }
+  },
+  {
+    "en": {
+      "name": "Care",
+      "rule": "Long-term care of a person who needs help in daily life: care level decisions and assessments, care insurance benefits, home care services, care homes, day care for adults, and care aids.",
+      "exclusion": "Medical treatment without a need for long-term care, childcare, and payslips or invoices that only list care insurance contributions."
+    },
+    "de": {
+      "name": "Pflege",
+      "rule": "Dauerhafte Pflege eines Menschen, der im Alltag Hilfe braucht: Pflegegrad, Gutachten, Leistungen der Pflegekasse, ambulante Pflegedienste, Pflegeheim, Tagespflege und Pflegehilfsmittel.",
+      "exclusion": "Medizinische Behandlung ohne Pflegebedarf, Kinderbetreuung sowie Abrechnungen, die Beiträge zur Pflegeversicherung nur aufführen."
+    }
+  },
+  {
+    "en": {
+      "name": "Pets",
+      "rule": "An animal kept by the household: vet bills and vaccinations, animal passport, purchase or adoption, dog tax, pet insurance, boarding, training and supplies.",
+      "exclusion": "Documents that only mention animals, such as a clause in a tenancy agreement."
+    },
+    "de": {
+      "name": "Haustiere",
+      "rule": "Ein Tier des Haushalts: Tierarztrechnungen und Impfungen, Heimtierausweis, Kauf oder Adoption, Hundesteuer, Tierversicherung, Betreuung, Hundeschule und Zubehör.",
+      "exclusion": "Dokumente, die Tiere nur erwähnen, etwa eine Klausel im Mietvertrag."
+    }
+  },
+  {
+    "en": {
+      "name": "Donations",
+      "rule": "Money or goods given to a charity, association, religious community or political party without anything in return: donation receipts, sponsorships, and thank-you letters for a donation that was made.",
+      "exclusion": "Appeals for donations, advertising, and membership fees that pay for a service."
+    },
+    "de": {
+      "name": "Spenden",
+      "rule": "Geld oder Sachen ohne Gegenleistung für eine Hilfsorganisation, einen Verein, eine Religionsgemeinschaft oder Partei: Zuwendungsbestätigungen, Patenschaften und Dankschreiben für eine geleistete Spende.",
+      "exclusion": "Spendenaufrufe, Werbung und Mitgliedsbeiträge, mit denen eine Leistung bezahlt wird."
+    }
+  },
+  {
+    "mode": "Manual",
+    "en": {
+      "name": "Paid",
+      "rule": "You have paid it. A document does not show that, so Kenny leaves this tag to you.",
+      "exclusion": ""
+    },
+    "de": {
+      "name": "Bezahlt",
+      "rule": "Du hast es bezahlt. Das steht nicht im Dokument, deshalb überlässt Kenny dir dieses Tag.",
+      "exclusion": ""
+    }
+  },
+  {
+    "mode": "Manual",
+    "en": {
+      "name": "To do",
+      "rule": "You still have to do something with it. Only you know that, so Kenny leaves this tag to you.",
+      "exclusion": ""
+    },
+    "de": {
+      "name": "ToDo",
+      "rule": "Du musst damit noch etwas erledigen. Das weißt nur du, deshalb überlässt Kenny dir dieses Tag.",
+      "exclusion": ""
+    }
+  }
+]

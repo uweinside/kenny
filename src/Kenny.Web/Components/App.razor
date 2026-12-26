@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <meta name="theme-color" content="#111820" />
+    <link rel="manifest" href="@Assets["manifest.webmanifest"]" />
+    <link rel="icon" type="image/png" sizes="32x32" href="@Assets["img/favicon-32.png"]" />
+    <link rel="apple-touch-icon" sizes="180x180" href="@Assets["img/apple-touch-icon.png"]" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["Kenny.Web.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet />
+</head>
+
+<body class="min-h-screen">
+    <Routes />
+    <ReconnectModal />
+    <script src="@Assets["capture-keys.js"]" type="module"></script>
+    <script src="@Assets["research-keys.js"]" type="module"></script>
+    <script src="@Assets["pdf-intake.js"]" type="module"></script>
+    <script src="@Assets["pwa.js"]" type="module"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

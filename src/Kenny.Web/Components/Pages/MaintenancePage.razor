@@ -1,0 +1,446 @@
+@page "/maintenance"
+@rendermode InteractiveServer
+@inject MaintenanceSessionService Sessions
+
+<PageTitle>@Text["Maintenance.Title"] – Kenny</PageTitle>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="mb-2 text-sm"><a href="/">← @Text["Common.BackToKenny"]</a></p>
+        <h1>@Text["Maintenance.Heading"]</h1>
+        <p class="muted mt-1">@Text["Maintenance.Intro"]</p>
+    </div>
+    @if (_session?.State == MaintenanceSessionState.Active)
+    {
+        <button class="btn" disabled="@_busy" @onclick="StopAsync">@Text["Maintenance.StopSession"]</button>
+    }
+</div>
+
+@if (!_loaded)
+{
+    <p class="muted mt-8 flex items-center gap-2" role="status"><span class="spinner"></span> @Text["Maintenance.Loading"]</p>
+}
+else if (_session is null)
+{
+    <section class="card mt-8 max-w-2xl">
+        <span class="mb-3 grid size-14 place-items-center rounded-xl bg-slate-100 text-slate-700" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v10H3zM8 9V6h8v3M3 13h18M10 13v2h4v-2" /></svg>
+        </span>
+        <h2>@Text["Maintenance.StartHeading"]</h2>
+        <p class="muted mt-2">@Text["Maintenance.StartHint"]</p>
+        <button class="btn btn-primary mt-5" disabled="@_busy" @onclick="StartAsync">@Text["Maintenance.PreviewSuggestions"]</button>
+    </section>
+}
+else
+{
+    <section class="mt-7 grid gap-4 sm:grid-cols-3" aria-label="@Text["Maintenance.SessionProgress"]">
+        <div class="card"><p class="muted text-sm">@Text["Maintenance.VisibleDocuments"]</p><p class="mt-1 text-2xl font-bold">@_session.VisibleDocumentCount</p></div>
+        <div class="card"><p class="muted text-sm">@Text["Maintenance.Decisions"]</p><p class="mt-1 text-2xl font-bold">@_session.Items.Count(i => i.Decision is not null) / @_session.Items.Count</p></div>
+        <div class="card"><p class="muted text-sm">@Text["Maintenance.Status"]</p><p class="mt-1 text-lg font-bold">@SessionState(_session.State)</p></div>
+    </section>
+
+    @if (_message is { } message)
+    {
+        <p class="alert mt-6 @(_problem ? "alert-problem" : "alert-info")" role="@(_problem ? "alert" : "status")">@message</p>
+    }
+
+    @if (_session.Items.Count == 0)
+    {
+        <section class="card mt-6">
+            <h2>@Text["Maintenance.NoSuggestions"]</h2>
+            <p class="muted mt-2">@Text["Maintenance.NoSuggestionsHint"]</p>
+        </section>
+    }
+    else
+    {
+        <div class="mt-8 grid items-start gap-7 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.7fr)]">
+            <section aria-labelledby="scope">
+                <h2 id="scope">@Text["Maintenance.PreviewedScope"]</h2>
+                <p class="muted mt-1 text-sm">@Text["Maintenance.ScopeHint"]</p>
+                <ol class="mt-4 space-y-3">
+                    @foreach (var item in _session.Items)
+                    {
+                        <li class="card @(item.Id == Current?.Id ? "ring-2 ring-lagoon-400" : "") p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="font-semibold">#@item.Rank @SuggestionName(item.Kind)</p>
+                                    <p class="muted mt-1 text-sm">@Text.Format(item.DocumentIds.Count == 1 ? "Maintenance.DocumentOne" : "Maintenance.DocumentMany", item.DocumentIds.Count) · @Text.Format("Maintenance.Impact", Impact(item.Impact))</p>
+                                </div>
+                                <span class="badge">@ItemState(item)</span>
+                            </div>
+                            <details class="mt-3 text-sm">
+                                <summary class="cursor-pointer font-medium">@Text["Maintenance.EvidenceAndIds"]</summary>
+                                <ul class="mt-2 space-y-2">
+                                    @foreach (var evidence in item.Evidence)
+                                    {
+                                        <li>@EvidenceText(evidence)</li>
+                                    }
+                                </ul>
+                                <p class="mt-3 flex flex-wrap gap-2">
+                                    @foreach (var id in item.DocumentIds)
+                                    {
+                                        <a href="archive/@id" target="_blank" rel="noopener">@id ↗</a>
+                                    }
+                                </p>
+                            </details>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            <section aria-labelledby="decision">
+                @if (_session.State == MaintenanceSessionState.Stopped
+                     || Current?.State == MaintenanceSessionItemState.Applying)
+                {
+                    <div class="card">
+                        <h2 id="decision">@(_session.State == MaintenanceSessionState.Stopped ? Text["Maintenance.SessionStopped"] : Text["Maintenance.Interrupted"])</h2>
+                        <p class="muted mt-2">@Text["Maintenance.ResumeHint"]</p>
+                        <button class="btn btn-primary mt-5" disabled="@_busy" @onclick="ResumeAsync">@Text["Maintenance.ResumeSession"]</button>
+                        @ChangeReport()
+                    </div>
+                }
+                else if (_session.State == MaintenanceSessionState.Completed)
+                {
+                    <div class="card">
+                        <h2 id="decision">@Text["Maintenance.SessionComplete"]</h2>
+                        <p class="muted mt-2">@Text["Maintenance.ReportHint"]</p>
+                        @ChangeReport()
+                        <button class="btn mt-5" disabled="@_busy" @onclick="StartAsync">@Text["Maintenance.StartAnother"]</button>
+                    </div>
+                }
+                else if (Current is { } current && current.State == MaintenanceSessionItemState.Pending && _previews is not null)
+                {
+                    <div class="card md:p-7">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-lagoon-700">@Text.Format("Maintenance.SuggestionPosition", current.Rank, _session.Items.Count)</p>
+                                <h2 id="decision" class="mt-1">@SuggestionName(current.Kind)</h2>
+                            </div>
+                            <span class="badge">@Text.Format("Maintenance.Impact", Impact(current.Impact))</span>
+                        </div>
+                        <div class="alert alert-info mt-4 text-sm">
+                            <p class="font-semibold">@Text["Maintenance.PreviewBefore"]</p>
+                            <ul class="mt-2 list-disc space-y-1 pl-5">
+                                @foreach (var evidence in current.Evidence)
+                                {
+                                    <li>@EvidenceText(evidence)</li>
+                                }
+                            </ul>
+                            <p class="mt-2">@Text.Format(current.DocumentIds.Count == 1 ? "Maintenance.ScopeOne" : "Maintenance.ScopeMany", current.DocumentIds.Count)</p>
+                        </div>
+
+                        @if (_previews.Count > 1)
+                        {
+                            <div class="mt-5 flex flex-wrap gap-2" aria-label="@Text["Maintenance.ChooseDocument"]">
+                                @foreach (var preview in _previews)
+                                {
+                                    <button class="btn btn-small @(preview.Document.Id == _selectedId ? "btn-primary" : "")"
+                                            @onclick="() => SelectDocument(preview.Document.Id)">
+                                        @preview.Document.Title
+                                    </button>
+                                }
+                            </div>
+                        }
+                        @if (_selected is { } selected && _drafts.TryGetValue(selected.Document.Id, out var draft))
+                        {
+                            <div class="mt-6">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3><a href="archive/@selected.Document.Id" target="_blank" rel="noopener">@selected.Document.Title ↗</a></h3>
+                                    <span class="text-sm text-ink-500">@Text.Format("ArchiveDocument.Revision", draft.Revision)</span>
+                                </div>
+                                <MetadataFields @key="selected.Document.Id" Draft="draft.Metadata"
+                                                ErrorsByField="FieldErrors(selected.Document.Id)"
+                                                Correspondents="@selected.Correspondents.Select(v => v.Name)"
+                                                DocumentTypes="@selected.Types.Select(v => v.Name)"
+                                                TagVocabulary="@selected.Tags.Select(v => v.Name)"
+                                                FieldHint="name => FieldHint(selected, name)"
+                                                Changed="ClearMessage" />
+                            </div>
+                        }
+
+                        <label class="mt-6 flex items-center gap-2 text-sm font-medium">
+                            <input type="checkbox" @bind="_stopAfter" />
+                            @Text["Maintenance.StopAfter"]
+                        </label>
+                        <div class="mt-5 flex flex-wrap gap-3">
+                            <button class="btn btn-primary px-6" disabled="@_busy" @onclick="ConfirmAsync">
+                                @(_busy ? Text["Maintenance.Applying"] : Text["Maintenance.ConfirmCorrections"])
+                            </button>
+                            <button class="btn" disabled="@_busy" @onclick="SkipAsync">@Text["Maintenance.Skip"]</button>
+                            <button class="btn" disabled="@_busy" @onclick="KeepSeparateAsync">@Text["Maintenance.KeepSeparate"]</button>
+                        </div>
+                        <p class="muted mt-3 text-sm">@Text["Maintenance.ConfirmHint"]</p>
+                    </div>
+                }
+                else if (_previewUnavailable && _session.State == MaintenanceSessionState.Active
+                    && Current is { State: MaintenanceSessionItemState.Pending } unavailable)
+                {
+                    <div class="card">
+                        <h2 id="decision">@SuggestionName(unavailable.Kind)</h2>
+                        <p class="alert alert-problem mt-3" role="alert">@Text["Maintenance.PreviewUnavailable"]</p>
+                        <button class="btn mt-5" disabled="@_busy" @onclick="SkipAsync">@Text["Maintenance.Skip"]</button>
+                    </div>
+                }
+                else if (Current is { State: MaintenanceSessionItemState.Failed } currentFailed)
+                {
+                    <div class="card">
+                        <h2 id="decision">@Text["Inbox.Attention"]</h2>
+                        <p class="alert alert-problem mt-3">@currentFailed.Problem</p>
+                        <p class="muted mt-2">@Text["Maintenance.PartialReportHint"]</p>
+                        @ChangeReport()
+                    </div>
+                }
+            </section>
+        </div>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    MaintenanceSessionSnapshot? _session;
+    IReadOnlyList<DocumentEditorSnapshot>? _previews;
+    readonly Dictionary<Guid, DocumentCorrectionDraft> _drafts = [];
+    readonly Dictionary<Guid, IReadOnlyDictionary<string, IReadOnlyList<string>>> _errors = [];
+    Guid? _selectedId;
+    bool _loaded;
+    bool _busy;
+    bool _previewUnavailable;
+    bool _stopAfter;
+    bool _problem;
+    string? _message;
+
+    MaintenanceSessionItemSnapshot? Current => _session?.Items.FirstOrDefault(i =>
+        i.State is MaintenanceSessionItemState.Pending or MaintenanceSessionItemState.Applying
+            or MaintenanceSessionItemState.Failed);
+    DocumentEditorSnapshot? _selected => _previews?.FirstOrDefault(p => p.Document.Id == _selectedId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var caller = await CallerAsync();
+        _session = await Sessions.LatestAsync(caller, CancellationToken.None);
+        _loaded = true;
+        await LoadCurrentAsync();
+    }
+
+    async Task StartAsync()
+    {
+        _busy = true;
+        try
+        {
+            _session = await Sessions.StartAsync(await CallerAsync(), CancellationToken.None);
+            await LoadCurrentAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task ResumeAsync()
+    {
+        if (_session is null)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await Sessions.ResumeAsync(_session.Id, await CallerAsync(), CancellationToken.None);
+            ApplyResult(result);
+            await LoadCurrentAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task StopAsync()
+    {
+        if (_session is null)
+            return;
+        _busy = true;
+        try
+        {
+            _session = await Sessions.StopAsync(_session.Id, await CallerAsync(), CancellationToken.None);
+            await LoadCurrentAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    async Task LoadCurrentAsync()
+    {
+        _previews = null;
+        _previewUnavailable = false;
+        _drafts.Clear();
+        _errors.Clear();
+        _selectedId = null;
+        _stopAfter = false;
+        if (_session?.State != MaintenanceSessionState.Active || Current is not { State: MaintenanceSessionItemState.Pending } current)
+            return;
+        _previews = await Sessions.PreviewAsync(_session.Id, current.Id, await CallerAsync(), CancellationToken.None);
+        if (_previews is null)
+        {
+            _previewUnavailable = true;
+            return;
+        }
+        foreach (var preview in _previews)
+        {
+            var draft = DocumentEditor.Draft(preview.Document);
+            foreach (var field in preview.Fields.Where(f => draft.Metadata.Fields.All(v => v.Name != f.Name)))
+                draft.Metadata.Fields.Add(new DraftField { Name = field.Name });
+            draft.Metadata.Fields.Sort((a, b) => StringComparer.Ordinal.Compare(a.Name, b.Name));
+            _drafts[preview.Document.Id] = draft;
+        }
+        _selectedId = _previews.FirstOrDefault()?.Document.Id;
+    }
+
+    Task ConfirmAsync() => DecideAsync(MaintenanceSessionDecision.Confirm);
+    Task SkipAsync() => DecideAsync(MaintenanceSessionDecision.Skip);
+    Task KeepSeparateAsync() => DecideAsync(MaintenanceSessionDecision.KeepSeparate);
+
+    async Task DecideAsync(MaintenanceSessionDecision decision)
+    {
+        if (_session is null || Current is not { } current)
+            return;
+        _busy = true;
+        try
+        {
+            var drafts = decision == MaintenanceSessionDecision.Confirm
+                ? _drafts.Select(pair => new MaintenanceSessionDraft(pair.Key, pair.Value)).ToArray()
+                : [];
+            var result = await Sessions.DecideAsync(
+                _session.Id, current.Id, decision, drafts, _stopAfter, await CallerAsync(), CancellationToken.None);
+            ApplyResult(result);
+            await LoadCurrentAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    void ApplyResult(MaintenanceSessionCommandResult result)
+    {
+        _session = result.Session ?? _session;
+        _problem = result.Status is MaintenanceSessionCommandStatus.NotFound
+            or MaintenanceSessionCommandStatus.Invalid or MaintenanceSessionCommandStatus.Conflict;
+        _message = result.Status switch
+        {
+            MaintenanceSessionCommandStatus.NotFound => Text["Maintenance.Command.NotFound"],
+            MaintenanceSessionCommandStatus.Invalid => Text["Maintenance.Command.Invalid"],
+            MaintenanceSessionCommandStatus.Conflict => Text["Maintenance.Command.Conflict"],
+            MaintenanceSessionCommandStatus.Stopped => Text["Maintenance.Command.Stopped"],
+            MaintenanceSessionCommandStatus.Completed => Text["Maintenance.Command.Completed"],
+            _ => null,
+        };
+        _errors.Clear();
+        foreach (var check in result.Checks)
+            _errors[check.DocumentId] = check.Problems.GroupBy(p => p.Field).ToDictionary(
+                g => g.Key, g => (IReadOnlyList<string>)g.Select(p => Text.For(p)).ToArray(),
+                StringComparer.Ordinal);
+    }
+
+    async Task<SignedInUser?> CallerAsync()
+    {
+        var state = Authentication is null ? null : await Authentication;
+        return state is null ? null : KennyClaims.SignedIn(state.User);
+    }
+
+    void SelectDocument(Guid id) => _selectedId = id;
+    void ClearMessage() { _message = null; _problem = false; }
+
+    IReadOnlyDictionary<string, IReadOnlyList<string>> FieldErrors(Guid id) =>
+        _errors.TryGetValue(id, out var errors) ? errors
+            : new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    static string? FieldHint(DocumentEditorSnapshot snapshot, string name) =>
+        snapshot.Fields.FirstOrDefault(f => f.Name == name) is { } field ? DocumentEditor.FieldHint(field) : null;
+
+    RenderFragment ChangeReport() => builder =>
+    {
+        var changed = _session?.Items.SelectMany(i => i.Changes)
+            .Where(c => c.State is MaintenanceSessionChangeState.Changed or MaintenanceSessionChangeState.Recovered)
+            .Select(c => c.DocumentId).Distinct().Order().ToArray() ?? [];
+        var unchanged = _session?.Items.SelectMany(i => i.Changes)
+            .Where(c => c.State == MaintenanceSessionChangeState.Unchanged)
+            .Select(c => c.DocumentId).Distinct().Order().ToArray() ?? [];
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "mt-4 text-sm");
+        builder.OpenElement(2, "p");
+        builder.AddAttribute(3, "class", "font-semibold");
+        builder.AddContent(4, Text.Format("Maintenance.ChangedRecords", changed.Length));
+        builder.CloseElement();
+        if (changed.Length > 0)
+        {
+            builder.OpenElement(5, "ul");
+            builder.AddAttribute(6, "class", "mt-2 list-disc space-y-1 pl-5");
+            foreach (var id in changed)
+            {
+                builder.OpenElement(7, "li");
+                builder.OpenElement(8, "a");
+                builder.AddAttribute(9, "href", "archive/" + id);
+                builder.AddContent(10, id);
+                builder.CloseElement();
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+        }
+        builder.OpenElement(11, "p");
+        builder.AddAttribute(12, "class", "mt-3");
+        builder.AddContent(13, Text.Format("Maintenance.UnchangedRecords", unchanged.Length));
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    string SessionState(MaintenanceSessionState state) => state switch
+    {
+        MaintenanceSessionState.Active => Text["Maintenance.State.Active"],
+        MaintenanceSessionState.Stopped => Text["Maintenance.State.Stopped"],
+        MaintenanceSessionState.Completed => Text["Maintenance.State.Complete"],
+        _ => state.ToString(),
+    };
+
+    string ItemState(MaintenanceSessionItemSnapshot item) =>
+        item.Decision switch
+        {
+            MaintenanceSessionDecision.Confirm => item.State == MaintenanceSessionItemState.Decided ? Text["Maintenance.Item.Confirmed"] : Text["Maintenance.Item.Applying"],
+            MaintenanceSessionDecision.Skip => Text["Maintenance.Item.Skipped"],
+            MaintenanceSessionDecision.KeepSeparate => Text["Maintenance.Item.KeptSeparate"],
+            _ => item.State switch
+            {
+                MaintenanceSessionItemState.Pending => Text["Maintenance.Item.Pending"],
+                MaintenanceSessionItemState.Failed => Text["Inbox.Attention"],
+                _ => Text["Maintenance.Item.Applying"],
+            },
+        };
+
+    string SuggestionName(MaintenanceSuggestionKind kind) => kind switch
+    {
+        MaintenanceSuggestionKind.DuplicateOriginal => Text["Maintenance.Suggestion.Duplicate"],
+        MaintenanceSuggestionKind.InconsistentCorrespondent => Text["Maintenance.Suggestion.Correspondent"],
+        MaintenanceSuggestionKind.MissingTypedField => Text["Maintenance.Suggestion.MissingField"],
+        MaintenanceSuggestionKind.PoorOcr => Text["Maintenance.Suggestion.PoorOcr"],
+        _ => kind.ToString(),
+    };
+
+    string EvidenceText(MaintenanceEvidence evidence) => evidence switch
+    {
+        DuplicateOriginalEvidence duplicate => Text.Format("Maintenance.Evidence.Duplicate", duplicate.Sha256),
+        CorrespondentVariantEvidence variant => Text.Format("Maintenance.Evidence.Variant", variant.Name, variant.DocumentCount, variant.CorrespondentId),
+        MissingFieldEvidence missing => Text.Format("Maintenance.Evidence.MissingField", missing.PresentDocumentCount, missing.GroupDocumentCount, missing.Scope, missing.ScopeId, missing.FieldName),
+        PoorOcrEvidence poor => Text.Format("Maintenance.Evidence.PoorOcr", poor.PageId, poor.Engine, poor.AlphanumericPercent, poor.Characters),
+        _ => evidence.ToString() ?? "",
+    };
+
+    string Impact(MaintenanceImpact impact) => impact switch
+    {
+        MaintenanceImpact.Low => Text["Maintenance.Impact.Low"],
+        MaintenanceImpact.Medium => Text["Maintenance.Impact.Medium"],
+        MaintenanceImpact.High => Text["Maintenance.Impact.High"],
+        _ => impact.ToString(),
+    };
+}

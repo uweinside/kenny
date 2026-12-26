@@ -1,0 +1,17 @@
+<dl class="mt-2 space-y-1 text-sm">
+    <div><dt class="font-semibold">@Text["Snapshot.Title"]</dt><dd>@Value.Title</dd></div>
+    <div><dt class="font-semibold">@Text["Snapshot.Date"]</dt><dd>@(Value.DocumentDate?.ToString("d", CultureInfo.CurrentCulture) ?? "—")</dd></div>
+    <div><dt class="font-semibold">@Text["Snapshot.Correspondent"]</dt><dd>@(Value.Correspondent ?? "—")</dd></div>
+    <div><dt class="font-semibold">@Text["Snapshot.Type"]</dt><dd>@(Value.Type ?? "—")</dd></div>
+    <div><dt class="font-semibold">@Text["Snapshot.Tags"]</dt><dd>@(Value.Tags.Count == 0 ? "—" : string.Join(", ", Value.Tags))</dd></div>
+    @foreach (var field in Value.Fields)
+    {
+        <div><dt class="font-semibold">@field.Name</dt><dd>@field.Value</dd></div>
+    }
+    <div><dt class="font-semibold">@Text["Snapshot.Summary"]</dt><dd>@Value.Summary</dd></div>
+</dl>
+
+@code {
+    [Parameter, EditorRequired]
+    public DocumentMetadataSnapshot Value { get; set; } = default!;
+}

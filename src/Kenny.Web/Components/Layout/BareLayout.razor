@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+@* For pages that stand on their own, such as the sign-in: no header, the page brings Kenny itself. *@
+<main class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    @Text["Layout.Error"]
+    <a href="." class="reload">@Text["Common.Reload"]</a>
+    <span class="dismiss" aria-label="@Text["Common.Dismiss"]">✕</span>
+</div>
+
+<PwaInstall />

@@ -1,0 +1,31 @@
+@* The sections of the settings (docs/design.md, "Settings"). *@
+
+<nav aria-label="@Text["Settings.NavLabel"]" class="lg:sticky lg:top-4">
+    <ul class="flex flex-wrap gap-1 lg:flex-col">
+        @Item("settings", Text["Settings.General"])
+        @Item("settings/scanners", Text["ScannerSettings.Title"])
+        @Item("settings/tags", Text["Settings.Tags"])
+        @Item("settings/archive-context", Text["Settings.ArchiveContext"])
+        @* Admin-only settings pages also enforce the role at the route. *@
+        <AuthorizeView Roles="@KennyClaims.AdminRole">
+            @Item("settings/accounts", Text["Settings.Accounts"])
+            @Item("settings/export-import", Text["Transfer.Title"])
+            @Item("settings/garbage-collection", Text["GarbageCollection.Title"])
+            @Item("settings/dev-support", Text["DevSupport.Title"])
+        </AuthorizeView>
+        @Item("settings/about", Text["Settings.About"])
+    </ul>
+</nav>
+
+@code {
+    RenderFragment Item(string href, string label) => __builder =>
+    {
+        <li>
+            <NavLink href="@href" Match="NavLinkMatch.All"
+                     class="block rounded-xl px-4 py-2 font-semibold whitespace-nowrap text-ink-700 no-underline hover:bg-cream-200 hover:no-underline"
+                     ActiveClass="bg-lagoon-100! text-lagoon-800!">
+                @label
+            </NavLink>
+        </li>
+    };
+}

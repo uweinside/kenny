@@ -1,0 +1,367 @@
+@page "/archive/{Id:guid}"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@inject DocumentEditor Editor
+@inject DateDisplay Dates
+@inject IJSRuntime JS
+
+<PageTitle>@(_snapshot?.Document.Title ?? Text["ArchiveDocument.Title"]) – Kenny</PageTitle>
+<NavigationLock ConfirmExternalNavigation="@_dirty" OnBeforeInternalNavigation="BeforeNavigationAsync" />
+
+@if (!_loaded)
+{
+    <h1>@Text["ArchiveDocument.Title"]</h1>
+    <p class="muted mt-2 flex items-center gap-2" role="status"><span class="spinner"></span> @Text["ArchiveDocument.Opening"]</p>
+}
+else if (_snapshot is null)
+{
+    <h1>@Text["ArchiveDocument.NotFound"]</h1>
+    <p class="muted mt-2">@Text["ArchiveDocument.NotAvailable"]</p>
+    <p class="mt-4"><a href="/">@Text["Common.BackToKenny"]</a></p>
+}
+else
+{
+    var document = _snapshot.Document;
+    <p class="mb-2 text-sm"><a href="/">← @Text["Common.BackToKenny"]</a></p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="sr-only">@document.Title</h1>
+        </div>
+        <span class="badge">@(document.HouseholdVisible ? Text["ArchiveDocument.HouseholdVisible"] : Text["ArchiveDocument.Private"])</span>
+    </div>
+
+    <div class="mt-6 grid items-start gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pb-0 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <ArchiveDocumentPane @key="document.Id" Class="order-2 lg:order-1 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]"
+                             Document="document" Page="_page" PageChanged="ShowPageAsync" />
+        <div class="order-1 min-w-0 lg:order-2">
+            <section class="card md:p-7" aria-labelledby="correction" data-archive-editor>
+                <h2 id="correction">@Text["ArchiveDocument.Details"]</h2>
+                @if (_status is { } status)
+                {
+                    <p class="alert mt-4 @(status == DocumentCorrectionStatus.Saved ? "alert-info" : "alert-problem")" role="@(status == DocumentCorrectionStatus.Saved ? "status" : "alert")">
+                        @StatusText(status)
+                    </p>
+                }
+                <fieldset disabled="@_saving" class="min-w-0">
+                    <MetadataFields @ref="_metadataFields" Draft="_draft!.Metadata" ErrorsByField="FieldErrors" ImmediateChanges="true"
+                                    Correspondents="@_snapshot.Correspondents.Select(v => v.Name)"
+                                    DocumentTypes="@_snapshot.Types.Select(v => v.Name)"
+                                    TagVocabulary="@_snapshot.Tags.Select(v => v.Name)"
+                                    FieldHint="FieldHint" SourcePage="SourcePage"
+                                    ShowSource="ShowSourceAsync" Changed="MarkChangedAsync" PendingTagChanged="PendingTagChanged" />
+                </fieldset>
+            </section>
+
+            <details class="card mt-6 md:p-7">
+                <summary class="cursor-pointer font-semibold">@Text["ArchiveDocument.FileInfo"]</summary>
+                <p class="muted mt-3 text-sm">@Text.Format("ArchiveDocument.FiledAt", document.FiledAt is { } filed ? Dates.DateTime(filed) : Text["ArchiveDocument.UnknownTime"]) · @Text.Format("ArchiveDocument.Revision", document.Revision)</p>
+            @if (document.ImportedContent is { } source)
+            {
+                <section class="card mt-6 md:p-7" aria-labelledby="imported-content">
+                    <h2 id="imported-content">@Text["ArchiveDocument.PaperlessSource"]</h2>
+                    <p class="muted mt-1 text-sm">@Text["ArchiveDocument.SourceTextHint"]</p>
+                    <details class="mt-4">
+                        <summary class="cursor-pointer font-medium">@Text["ArchiveDocument.FullText"]</summary>
+                        <p class="mt-2 whitespace-pre-wrap">@source.Text</p>
+                    </details>
+                    @if (source.Notes.Count > 0)
+                    {
+                        <h3 class="mt-4 font-semibold">@Text["ArchiveDocument.Notes"]</h3>
+                        <ul class="mt-2 space-y-2">
+                            @foreach (var note in source.Notes)
+                            {
+                                <li class="whitespace-pre-wrap">@note</li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+
+            <section class="card mt-6 md:p-7" aria-labelledby="source-links">
+                <h2 id="source-links">@Text["ArchiveDocument.SourceLinks"]</h2>
+                <p class="muted mt-1 text-sm">@Text["ArchiveDocument.SourceLinksHint"]</p>
+                <dl class="mt-4 grid gap-2 text-sm md:grid-cols-[8rem_1fr]">
+                    <dt class="font-semibold">@Text["ArchiveDocument.Source"]</dt>
+                    <dd>@document.Source.Namespace / @document.Source.ItemId / @Text.Format("ArchiveDocument.Part", document.Source.Part)</dd>
+                    <dt class="font-semibold">@Text["ArchiveDocument.Jobs"]</dt>
+                    <dd>
+                        @if (document.JobIds.Count == 0)
+                        {
+                            <text>@Text["ArchiveDocument.None"]</text>
+                        }
+                        else
+                        {
+                            @foreach (var job in document.JobIds)
+                            {
+                                <a class="mr-2" href="jobs/@job">@job</a>
+                            }
+                        }
+                    </dd>
+                    <dt class="font-semibold">@Text["ArchiveDocument.Originals"]</dt>
+                    <dd>
+                        @foreach (var asset in document.Assets.Where(a => a.Kind == DocumentAssetKind.Original))
+                        {
+                            <a class="mr-2" href="archive/@document.Id/assets/@asset.Id" target="_blank" rel="noopener">@asset.MediaType ↗</a>
+                        }
+                    </dd>
+                </dl>
+            </section>
+
+            <section class="card mt-6 md:p-7" aria-labelledby="history">
+                <h2 id="history">@Text["ArchiveDocument.CorrectionHistory"]</h2>
+                @if (document.Corrections.Count == 0)
+                {
+                    <p class="muted mt-2">@Text["ArchiveDocument.NoCorrections"]</p>
+                }
+                else
+                {
+                    <ol class="mt-4 space-y-4">
+                        @foreach (var correction in document.Corrections)
+                        {
+                            <li class="border-l-4 border-lagoon-300 pl-4">
+                                <p class="font-semibold">@Text.Format("ArchiveDocument.RevisionBy", correction.Revision, correction.ReviewedBy)</p>
+                                <p class="muted text-sm">@Dates.DateTime(correction.ReviewedAt)</p>
+                                <details class="mt-2">
+                                    <summary class="cursor-pointer font-medium">@Text["ArchiveDocument.ValuesChanged"]</summary>
+                                    <div class="mt-2 grid gap-3 md:grid-cols-2">
+                                        <div><h3 class="text-sm font-semibold">@Text["ArchiveDocument.Before"]</h3><Snapshot Value="correction.Before" /></div>
+                                        <div><h3 class="text-sm font-semibold">@Text["ArchiveDocument.After"]</h3><Snapshot Value="correction.After" /></div>
+                                    </div>
+                                </details>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+            </details>
+            <div class="fixed inset-x-0 bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-cream-200 bg-white/95 px-5 py-4 shadow-sm backdrop-blur lg:sticky lg:inset-x-auto">
+                <button class="btn" disabled="@(_saving || !_dirty)" @onclick="Discard">@Text["Common.Discard"]</button>
+                <button class="btn btn-primary px-6" disabled="@(_saving || !_dirty)" @onclick="ConfirmAsync" aria-keyshortcuts="Control+S">
+                    @(_saving ? Text["Common.Saving"] : Text["ArchiveDocument.SaveChanges"])
+                </button>
+                @if (_status == DocumentCorrectionStatus.Conflict)
+                {
+                    <button class="btn" @onclick="LoadAsync">@Text["ArchiveDocument.ReloadLatest"]</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public Guid? CitationPage { get; set; }
+
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    DocumentEditorSnapshot? _snapshot;
+    DocumentCorrectionDraft? _draft;
+    IReadOnlyList<DocumentEditProblem> _problems = [];
+    DocumentCorrectionStatus? _status;
+    bool _loaded;
+    bool _saving;
+    bool _tagPending;
+    int _page;
+    MetadataFields? _metadataFields;
+    DotNetObjectReference<ArchiveDocumentPage>? _self;
+    IJSObjectReference? _module;
+
+    bool _dirty => _tagPending || (_snapshot is not null && _draft is not null && !Matches(_draft.Metadata, DocumentEditor.Draft(_snapshot.Document).Metadata));
+
+    IReadOnlyDictionary<string, IReadOnlyList<string>> FieldErrors =>
+        _problems.GroupBy(p => ProblemField(p.Field)).ToDictionary(g => g.Key,
+            g => (IReadOnlyList<string>)g.Select(p => Text.For(p)).ToArray(), StringComparer.Ordinal);
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    async Task LoadAsync()
+    {
+        _loaded = false;
+        _status = null;
+        _problems = [];
+        var state = Authentication is null ? null : await Authentication;
+        _snapshot = state is null ? null : await Editor.GetAsync(Id, KennyClaims.SignedIn(state.User), CancellationToken.None);
+        if (_snapshot is not null)
+            _draft = CreateDraft(_snapshot);
+        _page = CitationPage is Guid pageId
+            ? Math.Max(0, _snapshot?.Document.Pages.OrderBy(p => p.Number).ToList().FindIndex(p => p.Id == pageId) ?? 0)
+            : 0;
+        _tagPending = false;
+        _loaded = true;
+    }
+
+    Task MarkChangedAsync()
+    {
+        _status = null;
+        _problems = [];
+        return Task.CompletedTask;
+    }
+
+    Task PendingTagChanged(bool pending)
+    {
+        _tagPending = pending;
+        return Task.CompletedTask;
+    }
+
+    static bool Matches(ReviewDraft left, ReviewDraft right) =>
+        left.Title == right.Title && left.Date == right.Date && left.Correspondent == right.Correspondent &&
+        left.DocumentType == right.DocumentType && left.Summary == right.Summary &&
+        left.Tags.Order(StringComparer.Ordinal).SequenceEqual(right.Tags.Order(StringComparer.Ordinal), StringComparer.Ordinal) &&
+        left.Fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).OrderBy(f => f.Name, StringComparer.Ordinal)
+            .Select(f => (f.Name, f.Value)).SequenceEqual(right.Fields.Where(f => !string.IsNullOrWhiteSpace(f.Value))
+                .OrderBy(f => f.Name, StringComparer.Ordinal).Select(f => (f.Name, f.Value)));
+
+    void Discard()
+    {
+        if (_snapshot is null || _saving)
+            return;
+        _draft = CreateDraft(_snapshot);
+        _tagPending = false;
+        _status = null;
+        _problems = [];
+    }
+
+    static DocumentCorrectionDraft CreateDraft(DocumentEditorSnapshot snapshot)
+    {
+        var draft = DocumentEditor.Draft(snapshot.Document);
+        foreach (var definition in snapshot.Fields.Where(f => draft.Metadata.Fields.All(v => v.Name != f.Name)))
+            draft.Metadata.Fields.Add(new DraftField { Name = definition.Name });
+        draft.Metadata.Fields.Sort((a, b) => StringComparer.Ordinal.Compare(a.Name, b.Name));
+        return draft;
+    }
+
+    async Task ConfirmAsync()
+    {
+        if (_snapshot is null || _draft is null || _saving)
+            return;
+        _saving = true;
+        try
+        {
+            if (_metadataFields is not null)
+                await _metadataFields.CommitPendingTagAsync();
+            if (!_dirty)
+                return;
+            var state = Authentication is null ? null : await Authentication;
+            var caller = state is null ? null : KennyClaims.SignedIn(state.User);
+            var result = await Editor.CorrectAsync(Id, _draft, caller, CancellationToken.None);
+            _status = result.Status;
+            _problems = result.Problems;
+            if (result.Status == DocumentCorrectionStatus.Saved || result.Status == DocumentCorrectionStatus.Unchanged)
+                await LoadAsync();
+            if (result.Status is DocumentCorrectionStatus.Saved or DocumentCorrectionStatus.Unchanged)
+                _status = result.Status;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    [JSInvokable]
+    public async Task SaveShortcutAsync()
+    {
+        using var operation = await Gate.EnterAsync(CancellationToken.None);
+        if (ResetCircuit.IsStale)
+            return;
+        var saving = ConfirmAsync();
+        StateHasChanged();
+        await saving;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Pages/ArchiveDocumentPage.razor.js"]);
+            await _module.InvokeVoidAsync("register", _self);
+        }
+        if (_module is not null)
+            await _module.InvokeVoidAsync("setDirty", _dirty);
+    }
+
+    async Task BeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (_dirty && !await JS.InvokeAsync<bool>("confirm", Text["ArchiveDocument.DiscardUnsaved"]))
+            context.PreventNavigation();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("unregister");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser and its listener are already gone.
+        }
+        _self?.Dispose();
+    }
+
+    Task ShowPageAsync(int page)
+    {
+        _page = Math.Clamp(page, 0, Math.Max(0, (_snapshot?.Document.Pages.Count ?? 1) - 1));
+        return Task.CompletedTask;
+    }
+
+    Task ShowSourceAsync(int sourcePage)
+    {
+        var index = _snapshot?.Document.Pages.OrderBy(p => p.Number).ToList().FindIndex(p => p.SourceNumber == sourcePage) ?? -1;
+        return ShowPageAsync(index < 0 ? 0 : index);
+    }
+
+    string? FieldHint(string name) =>
+        _snapshot?.Fields.FirstOrDefault(f => f.Name == name) is { } field ? DocumentEditor.FieldHint(field) : null;
+
+    int? SourcePage(string field)
+    {
+        if (_snapshot is null || _draft is null)
+            return null;
+        IEnumerable<string> values = field switch
+        {
+            "title" => [_draft.Metadata.Title],
+            "date" => [_draft.Metadata.Date],
+            "correspondent" => [_draft.Metadata.Correspondent],
+            "type" => [_draft.Metadata.DocumentType],
+            "summary" => [_draft.Metadata.Summary],
+            "tag" => _draft.Metadata.Tags,
+            _ when field.StartsWith("field-", StringComparison.Ordinal) =>
+                [_draft.Metadata.Fields.FirstOrDefault(f => f.Name == field[6..])?.Value ?? ""],
+            _ => [],
+        };
+        var needles = values.Select(v => v.Trim()).Where(v => v.Length > 0).ToArray();
+        if (needles.Length == 0)
+            return null;
+        return _snapshot.Document.Pages.OrderBy(p => p.Number).FirstOrDefault(p =>
+            p.Texts.Any(t => needles.Any(needle => t.Text.Contains(needle, StringComparison.OrdinalIgnoreCase))))?.SourceNumber;
+    }
+
+    string ProblemField(string field)
+    {
+        if (_draft is not null && field.StartsWith("field-", StringComparison.Ordinal))
+        {
+            var index = _draft.Metadata.Fields.FindIndex(f => f.Name == field[6..]);
+            return index < 0 ? "title" : "field-" + index;
+        }
+        return field.StartsWith("tag-", StringComparison.Ordinal) ? "tag" : field;
+    }
+
+    string StatusText(DocumentCorrectionStatus status) => status switch
+    {
+        DocumentCorrectionStatus.Saved => Text["ArchiveDocument.Status.Saved"],
+        DocumentCorrectionStatus.Unchanged => Text["ArchiveDocument.Status.Unchanged"],
+        DocumentCorrectionStatus.Conflict => Text["ArchiveDocument.Status.Conflict"],
+        DocumentCorrectionStatus.Invalid => Text["ArchiveDocument.Status.Invalid"],
+        _ => Text["ArchiveDocument.Status.Unavailable"],
+    };
+}

@@ -1,0 +1,211 @@
+﻿Datei;Dokumenttyp;Absender;Datum;Referenz;Betrag in EUR;Bedeutung;Seiten;Textschicht;Prüfmerkmal;Empfänger;Suchbegriff;Vorgang
+Stapel_01/K001.pdf;Rechnung;Radwerk Föhrenau;03.02.2026;RE-2026-0148;178,50;Rechnungsbetrag;1;ja;Original zu K002;Mara Weiß;Frühjahrsinspektion;
+Stapel_01/K002.pdf;Rechnung;Radwerk Föhrenau;03.02.2026;RE-2026-0148;178,50;Rechnungsbetrag;1;nein;Schräglage 1,55°, inhaltlich identisch mit K001;Mara Weiß;Frühjahrsinspektion;
+Stapel_01/K003.pdf;Kassenbon;Marktladen am Wehr;14.03.2026;B-009823;18,64;Einkauf;1;nein;Blasser Thermodruck;;Roggenlaib;
+Stapel_01/K004.pdf;Stromabrechnung;Flussbogen Energie;12.01.2026;ST-25-90371;56,40;Guthaben;2;ja;Zwei Seiten, Verbrauchsgrafik und Zählerstände;Mara Weiß;Zählerstände;
+Stapel_01/K005.pdf;Anmeldung;Kulturwerk Mühlenhof;08.04.2026;K-26-017;;;1;nein;Handschriftähnliche Schrift und Kästchen;Jörg Groß;Töpferkurs;
+Stapel_01/K006.pdf;Kontoauszug;Uferbogen Testbank;30.06.2026;KA-2026-06;1.842,30;Endsaldo;1;ja;Querformat, Soll und Haben;Mara Weiß;Buchhandlung Schilf;
+Stapel_01/K007.pdf;Terminbestätigung;Praxis am Lindenhain;18.08.2026;T-0818-54;;;1;nein;Um 180° gedreht, Ausstellungs- und Termindatum;Jörg Groß;Erstbesprechung;
+Stapel_01/K008.pdf;Lieferschein;Holz & Haken Versand;22.09.2026;LS-026-04412;;;1;ja;Strichcode Code 128, Teillieferung;Werkstatt Mühlenhof;Regalbrett;
+Stapel_01/K009.pdf;Vereinszeitung;Föhrenauer Gartenrunde;05.10.2026;Ausgabe 04/2026;;;1;ja;Zweispaltiger Satz, Lesereihenfolge;;Streuobstwiese;
+Stapel_01/K010.pdf;Eintrittskarte;Bühne am Fluss;02.11.2026;EK-7129-8842;32,00;Eintrittspreis;1;ja;Farbflächen, Datum und Veranstaltungsort;;Nachtzüge;
+Stapel_01/K011.pdf;Angebot;Radwerk Föhrenau;06.02.2023;AN-2023-0118;92,80;Angebotssumme;1;ja;Digital;Mara Weiß;Gepäckträger;V-2023-742
+Stapel_01/K012.pdf;Lieferschein;Radwerk Föhrenau;13.02.2023;LS-2023-0119;;;1;nein;Scan, schräg;Mara Weiß;Gepäckträger;V-2023-742
+Stapel_01/K013.pdf;Rechnung;Radwerk Föhrenau;15.02.2023;RE-2023-0120;92,80;Bruttobetrag;1;ja;Digital;Mara Weiß;Gepäckträger;V-2023-742
+Stapel_01/K014.pdf;Zahlungserinnerung;Radwerk Föhrenau;10.03.2023;ZE-2023-0121;92,80;Offener Betrag;1;ja;Digital;Mara Weiß;Gepäckträger;V-2023-742
+Stapel_01/K015.pdf;Terminbestätigung;Gesundheitshaus Föhrenau;20.02.2023;TB-2023-0122;;;1;nein;Scan, Graustufen;Mara Weiß;Sehtest;
+Stapel_01/K016.pdf;Beitragsmitteilung;Wiesenblick Versicherung;03.03.2023;BV-2023-0123;67,00;Jahresbeitrag;1;ja;Digital;Mara Weiß;Hausrat;
+Stapel_01/K017.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;14.03.2023;HV-2023-0124;;;1;ja;Digital;Mara Weiß;Dachfenster;
+Stapel_01/K018.pdf;Elternbrief;Schule am Röhricht;25.03.2023;EB-2023-0125;6,50;Kosten pro Kind;1;ja;Digital;Mara Weiß;Waldführung;
+Stapel_01/K019.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;05.04.2023;KB-2023-0126;;;1;nein;Scan, schräg;Mara Weiß;Keramikkurs;
+Stapel_01/K020.pdf;Buchungsbestätigung;Ferienhof Weidenblick;16.04.2023;BU-2023-0127;126,00;Reisepreis;1;nein;Scan, Schwarzweiß;Mara Weiß;Zeltplatz;
+Stapel_01/K021.pdf;Abholbenachrichtigung;Bücherei Föhrenau;27.04.2023;AB-2023-0128;;;1;ja;Digital;Mara Weiß;Wolken über Ulm;
+Stapel_01/K022.pdf;Kursanmeldung;Bildungswerk Süd;08.05.2023;KU-2023-0129;;;1;ja;Digital;Mara Weiß;Aquarellmalerei;
+Stapel_01/K023.pdf;Rücksendeformular;Versandhaus Wolke;19.05.2023;RS-2023-0130;;;1;nein;Scan, schräg;Mara Weiß;Küchenwaage;
+Stapel_01/K024.pdf;Übergabeprotokoll;Wohnbau Aue;30.05.2023;UE-2023-0131;;;1;ja;Digital;Mara Weiß;Briefkastenschlüssel;
+Stapel_01/K025.pdf;Bestellformular;Hofladen Zeller;10.06.2023;BE-2023-0132;;;1;ja;Digital;Mara Weiß;Hafermilch;
+Stapel_01/K026.pdf;Kontoauszug;Uferbogen Testbank;21.06.2023;KA-2023-0133;1.915,87;Endsaldo;1;ja;Digital;Mara Weiß;Mühlental;
+Stapel_01/K027.pdf;Fahrtenbuch;Mobilkreis Mühlental;02.07.2023;FB-2023-0134;;;1;nein;Scan, kopfstehend;Mara Weiß;Mühlental;
+Stapel_01/K028.pdf;Inventarliste;Quartierwerk Mühlental;13.07.2023;IN-2023-0135;;;1;nein;Scan, Schwarzweiß;Mara Weiß;Mühlental;
+Stapel_01/K029.pdf;Stromabrechnung;Versorgungswerk Föhrenau;18.01.2023;ST-2023-0136;51,60;Guthaben;2;ja;Digital;Mara Weiß;Haushaltsstrom;
+Stapel_01/K030.pdf;Wasserabrechnung;Versorgungswerk Föhrenau;18.01.2023;WA-2023-0137;56,26;Guthaben;2;ja;Digital;Mara Weiß;Trinkwasser;
+Stapel_01/K031.pdf;Wärmeabrechnung;Versorgungswerk Föhrenau;18.01.2023;FW-2023-0138;54,80;Guthaben;2;nein;Scan, blass;Mara Weiß;Fernwärme;
+Stapel_01/K032.pdf;Kassenbon;Marktladen Föhrenau;26.08.2023;BO-2023-0139;15,03;Einkauf;1;ja;Digital;;Roggenbrot;
+Stapel_01/K033.pdf;Eintrittskarte;Kulturhalle Föhrenau;06.09.2023;EK-2023-0140;17,50;Ticketpreis;1;ja;Digital;Mara Weiß;Nachtzüge;
+Stapel_01/K034.pdf;Teilnahmebescheinigung;Akademie Föhrenau;17.09.2023;TN-2023-0141;;;1;ja;Digital;Mara Weiß;Obstbaumschnitt;
+Stapel_01/K035.pdf;Sitzungsprotokoll;Nachbarschaft Föhrenau;28.09.2023;SP-2023-0142;;;1;nein;Scan, Graustufen;Mara Weiß;Bücherregal;
+Stapel_01/K036.pdf;Angebot;Klanghaus Bogen;06.03.2024;AN-2024-0218;775,40;Angebotssumme;1;ja;Digital;Jörg Groß;Regallautsprecher;V-2024-743
+Stapel_01/K037.pdf;Lieferschein;Klanghaus Bogen;13.03.2024;LS-2024-0219;;;1;ja;Digital;Jörg Groß;Regallautsprecher;V-2024-743
+Stapel_01/K038.pdf;Rechnung;Klanghaus Bogen;15.03.2024;RE-2024-0220;775,40;Bruttobetrag;1;nein;Scan, blass;Jörg Groß;Regallautsprecher;V-2024-743
+Stapel_01/K039.pdf;Zahlungserinnerung;Klanghaus Bogen;07.04.2024;ZE-2024-0221;775,40;Offener Betrag;1;nein;Scan, kopfstehend;Jörg Groß;Regallautsprecher;V-2024-743
+Stapel_01/K040.pdf;Terminbestätigung;Gesundheitshaus Föhrenau;22.03.2024;TB-2024-0222;;;1;ja;Digital;Jörg Groß;Rückenschule;
+Stapel_01/K041.pdf;Beitragsmitteilung;Wiesenblick Versicherung;02.04.2024;BV-2024-0223;82,41;Jahresbeitrag;1;nein;Scan, schräg;Jörg Groß;Privathaftpflicht;
+Stapel_01/K042.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;13.04.2024;HV-2024-0224;;;1;ja;Digital;Jörg Groß;Hofbeleuchtung;
+Stapel_01/K043.pdf;Elternbrief;Schule am Röhricht;24.04.2024;EB-2024-0225;8,00;Kosten pro Kind;1;ja;Digital;Jörg Groß;Planetarium;
+Stapel_01/K044.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;05.05.2024;KB-2024-0226;;;1;ja;Digital;Jörg Groß;Zeitungsabo;
+Stapel_01/K045.pdf;Buchungsbestätigung;Ferienhof Weidenblick;16.05.2024;BU-2024-0227;166,50;Reisepreis;1;nein;Scan, blass;Jörg Groß;Ferienwohnung;
+Stapel_01/K046.pdf;Abholbenachrichtigung;Bücherei Föhrenau;27.05.2024;AB-2024-0228;;;1;nein;Scan, kopfstehend;Jörg Groß;Der letzte Apfel;
+Stapel_01/K047.pdf;Kursanmeldung;Bildungswerk Süd;07.06.2024;KU-2024-0229;;;1;ja;Digital;Jörg Groß;Schwedisch A2;
+Stapel_01/K048.pdf;Rücksendeformular;Versandhaus Wolke;18.06.2024;RS-2024-0230;;;1;nein;Scan, Schwarzweiß;Jörg Groß;Kopfhörer;
+Stapel_01/K049.pdf;Übergabeprotokoll;Wohnbau Aue;29.06.2024;UE-2024-0231;;;1;ja;Digital;Jörg Groß;Haustürschlüssel;
+Stapel_01/K050.pdf;Bestellformular;Hofladen Zeller;10.07.2024;BE-2024-0232;;;1;ja;Digital;Jörg Groß;Kichererbsen;
+Stapel_01/K051.pdf;Kontoauszug;Uferbogen Testbank;21.07.2024;KA-2024-0233;2.045,16;Endsaldo;1;nein;Scan, Graustufen;Jörg Groß;Rosenhöhe;
+Stapel_01/K052.pdf;Fahrtenbuch;Mobilkreis Rosenhöhe;01.08.2024;FB-2024-0234;;;1;nein;Scan, schräg;Jörg Groß;Rosenhöhe;
+Stapel_01/K053.pdf;Inventarliste;Quartierwerk Rosenhöhe;12.08.2024;IN-2024-0235;;;1;nein;Scan, kopfstehend;Jörg Groß;Rosenhöhe;
+Stapel_01/K054.pdf;Stromabrechnung;Versorgungswerk Föhrenau;19.01.2024;ST-2024-0236;38,96;Nachzahlung;2;ja;Digital;Jörg Groß;Haushaltsstrom;
+Stapel_01/K055.pdf;Wasserabrechnung;Versorgungswerk Föhrenau;19.01.2024;WA-2024-0237;38,60;Nachzahlung;2;ja;Digital;Jörg Groß;Trinkwasser;
+Stapel_01/K056.pdf;Wärmeabrechnung;Versorgungswerk Föhrenau;19.01.2024;FW-2024-0238;41,56;Nachzahlung;2;nein;Scan, blass;Jörg Groß;Fernwärme;
+Stapel_01/K057.pdf;Kassenbon;Marktladen Föhrenau;25.09.2024;BO-2024-0239;15,34;Einkauf;1;ja;Digital;;Müsli;
+Stapel_01/K058.pdf;Eintrittskarte;Kulturhalle Föhrenau;06.10.2024;EK-2024-0240;21,00;Ticketpreis;1;ja;Digital;Jörg Groß;Stadt aus Papier;
+Stapel_01/K059.pdf;Teilnahmebescheinigung;Akademie Föhrenau;17.10.2024;TN-2024-0241;;;1;ja;Digital;Jörg Groß;Digitalfotografie;
+Stapel_01/K060.pdf;Sitzungsprotokoll;Nachbarschaft Föhrenau;28.10.2024;SP-2024-0242;;;1;nein;Scan, Schwarzweiß;Jörg Groß;Trinkbrunnen;
+Stapel_02/K061.pdf;Angebot;Lichtatelier Süd;06.04.2025;AN-2025-0318;227,50;Angebotssumme;1;ja;Digital;Aylin Özdemir;Pendelleuchte;V-2025-744
+Stapel_02/K062.pdf;Lieferschein;Lichtatelier Süd;13.04.2025;LS-2025-0319;;;1;ja;Digital;Aylin Özdemir;Pendelleuchte;V-2025-744
+Stapel_02/K063.pdf;Rechnung;Lichtatelier Süd;15.04.2025;RE-2025-0320;227,50;Bruttobetrag;1;nein;Scan, schräg;Aylin Özdemir;Pendelleuchte;V-2025-744
+Stapel_02/K064.pdf;Zahlungserinnerung;Lichtatelier Süd;08.05.2025;ZE-2025-0321;227,50;Offener Betrag;1;nein;Scan, schräg;Aylin Özdemir;Pendelleuchte;V-2025-744
+Stapel_02/K065.pdf;Terminbestätigung;Gesundheitshaus Birkental;23.04.2025;TB-2025-0322;;;1;ja;Digital;Aylin Özdemir;Hörtest;
+Stapel_02/K066.pdf;Beitragsmitteilung;Wiesenblick Versicherung;04.05.2025;BV-2025-0323;97,82;Jahresbeitrag;1;ja;Digital;Aylin Özdemir;Wohngebäude;
+Stapel_02/K067.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;15.05.2025;HV-2025-0324;;;1;nein;Scan, Graustufen;Aylin Özdemir;Briefkastenanlage;
+Stapel_02/K068.pdf;Elternbrief;Schule am Röhricht;26.05.2025;EB-2025-0325;9,50;Kosten pro Kind;1;ja;Digital;Aylin Özdemir;Mosterei;
+Stapel_02/K069.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;06.06.2025;KB-2025-0326;;;1;ja;Digital;Aylin Özdemir;Stellplatz;
+Stapel_02/K070.pdf;Buchungsbestätigung;Ferienhof Weidenblick;17.06.2025;BU-2025-0327;207,00;Reisepreis;1;ja;Digital;Aylin Özdemir;Baumhaus;
+Stapel_02/K071.pdf;Abholbenachrichtigung;Bücherei Birkental;28.06.2025;AB-2025-0328;;;1;ja;Digital;Aylin Özdemir;Atlas der Moore;
+Stapel_02/K072.pdf;Kursanmeldung;Bildungswerk Süd;09.07.2025;KU-2025-0329;;;1;nein;Scan, Graustufen;Aylin Özdemir;Holzschnitt;
+Stapel_02/K073.pdf;Rücksendeformular;Versandhaus Wolke;20.07.2025;RS-2025-0330;;;1;ja;Digital;Aylin Özdemir;Tagesrucksack;
+Stapel_02/K074.pdf;Übergabeprotokoll;Wohnbau Aue;31.07.2025;UE-2025-0331;;;1;ja;Digital;Aylin Özdemir;Transponder;
+Stapel_02/K075.pdf;Bestellformular;Hofladen Zeller;11.08.2025;BE-2025-0332;;;1;nein;Scan, Graustufen;Aylin Özdemir;Apfelsaft;
+Stapel_02/K076.pdf;Kontoauszug;Uferbogen Testbank;22.08.2025;KA-2025-0333;2.174,45;Endsaldo;1;nein;Scan, schräg;Aylin Özdemir;Falkenried;
+Stapel_02/K077.pdf;Fahrtenbuch;Mobilkreis Falkenried;02.09.2025;FB-2025-0334;;;1;ja;Digital;Aylin Özdemir;Falkenried;
+Stapel_02/K078.pdf;Inventarliste;Quartierwerk Falkenried;13.09.2025;IN-2025-0335;;;1;nein;Scan, Graustufen;Aylin Özdemir;Falkenried;
+Stapel_02/K079.pdf;Stromabrechnung;Versorgungswerk Birkental;20.01.2025;ST-2025-0336;50,48;Guthaben;2;ja;Digital;Aylin Özdemir;Haushaltsstrom;
+Stapel_02/K080.pdf;Wasserabrechnung;Versorgungswerk Birkental;20.01.2025;WA-2025-0337;58,54;Guthaben;2;ja;Digital;Aylin Özdemir;Trinkwasser;
+Stapel_02/K081.pdf;Wärmeabrechnung;Versorgungswerk Birkental;20.01.2025;FW-2025-0338;54,08;Guthaben;2;nein;Scan, Schwarzweiß;Aylin Özdemir;Fernwärme;
+Stapel_02/K082.pdf;Kassenbon;Marktladen Birkental;27.10.2025;BO-2025-0339;15,65;Einkauf;1;ja;Digital;;Kürbiskerne;
+Stapel_02/K083.pdf;Eintrittskarte;Kulturhalle Birkental;07.01.2025;EK-2025-0340;24,50;Ticketpreis;1;ja;Digital;Aylin Özdemir;Die rote Brücke;
+Stapel_02/K084.pdf;Teilnahmebescheinigung;Akademie Birkental;18.01.2025;TN-2025-0341;;;1;nein;Scan, Graustufen;Aylin Özdemir;Erste Schritte am Klavier;
+Stapel_02/K085.pdf;Sitzungsprotokoll;Nachbarschaft Birkental;29.01.2025;SP-2025-0342;;;1;ja;Digital;Aylin Özdemir;Sonnensegel;
+Stapel_02/K086.pdf;Angebot;Bürobedarf Fink;06.05.2026;AN-2026-0418;462,89;Angebotssumme;1;ja;Digital;René Krüger;Stehpult;V-2026-745
+Stapel_02/K087.pdf;Lieferschein;Bürobedarf Fink;13.05.2026;LS-2026-0419;;;1;ja;Digital;René Krüger;Stehpult;V-2026-745
+Stapel_02/K088.pdf;Rechnung;Bürobedarf Fink;15.05.2026;RE-2026-0420;462,89;Bruttobetrag;1;nein;Scan, schräg;René Krüger;Stehpult;V-2026-745
+Stapel_02/K089.pdf;Zahlungserinnerung;Bürobedarf Fink;07.06.2026;ZE-2026-0421;462,89;Offener Betrag;1;nein;Scan, schräg;René Krüger;Stehpult;V-2026-745
+Stapel_02/K090.pdf;Terminbestätigung;Gesundheitshaus Hainrode;24.05.2026;TB-2026-0422;;;1;ja;Digital;René Krüger;Laufanalyse;
+Stapel_02/K091.pdf;Beitragsmitteilung;Wiesenblick Versicherung;04.06.2026;BV-2026-0423;113,23;Jahresbeitrag;1;ja;Digital;René Krüger;Reisegepäck;
+Stapel_02/K092.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;15.06.2026;HV-2026-0424;;;1;ja;Digital;René Krüger;Haustür;
+Stapel_02/K093.pdf;Elternbrief;Schule am Röhricht;26.06.2026;EB-2026-0425;11,00;Kosten pro Kind;1;ja;Digital;René Krüger;Klettergarten;
+Stapel_02/K094.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;07.07.2026;KB-2026-0426;;;1;ja;Digital;René Krüger;Musikunterricht;
+Stapel_02/K095.pdf;Buchungsbestätigung;Ferienhof Weidenblick;18.07.2026;BU-2026-0427;247,50;Reisepreis;1;ja;Digital;René Krüger;Doppelzimmer;
+Stapel_02/K096.pdf;Abholbenachrichtigung;Bücherei Hainrode;29.07.2026;AB-2026-0428;;;1;nein;Scan, schräg;René Krüger;Kleine Vogelkunde;
+Stapel_02/K097.pdf;Kursanmeldung;Bildungswerk Süd;09.08.2026;KU-2026-0429;;;1;nein;Scan, Graustufen;René Krüger;Töpfern;
+Stapel_02/K098.pdf;Rücksendeformular;Versandhaus Wolke;20.08.2026;RS-2026-0430;;;1;ja;Digital;René Krüger;Kaffeekanne;
+Stapel_02/K099.pdf;Übergabeprotokoll;Wohnbau Aue;31.08.2026;UE-2026-0431;;;1;nein;Scan, kopfstehend;René Krüger;Garagenschlüssel;
+Stapel_02/K100.pdf;Bestellformular;Hofladen Zeller;11.09.2026;BE-2026-0432;;;1;nein;Scan, schräg;René Krüger;Roggenmehl;
+Stapel_02/K101.pdf;Kontoauszug;Uferbogen Testbank;22.09.2026;KA-2026-0433;2.303,74;Endsaldo;1;ja;Digital;René Krüger;Eichenrain;
+Stapel_02/K102.pdf;Fahrtenbuch;Mobilkreis Eichenrain;03.10.2026;FB-2026-0434;;;1;nein;Scan, schräg;René Krüger;Eichenrain;
+Stapel_02/K103.pdf;Inventarliste;Quartierwerk Eichenrain;14.10.2026;IN-2026-0435;;;1;ja;Digital;René Krüger;Eichenrain;
+Stapel_02/K104.pdf;Stromabrechnung;Versorgungswerk Hainrode;21.01.2026;ST-2026-0436;40,08;Nachzahlung;2;ja;Digital;René Krüger;Haushaltsstrom;
+Stapel_02/K105.pdf;Wasserabrechnung;Versorgungswerk Hainrode;21.01.2026;WA-2026-0437;36,32;Nachzahlung;2;ja;Digital;René Krüger;Trinkwasser;
+Stapel_02/K106.pdf;Wärmeabrechnung;Versorgungswerk Hainrode;21.01.2026;FW-2026-0438;42,28;Nachzahlung;2;ja;Digital;René Krüger;Fernwärme;
+Stapel_02/K107.pdf;Kassenbon;Marktladen Hainrode;27.01.2026;BO-2026-0439;15,96;Einkauf;1;ja;Digital;;Hirse;
+Stapel_02/K108.pdf;Eintrittskarte;Kulturhalle Hainrode;07.02.2026;EK-2026-0440;28,00;Ticketpreis;1;ja;Digital;René Krüger;Wintersonne;
+Stapel_02/K109.pdf;Teilnahmebescheinigung;Akademie Hainrode;18.02.2026;TN-2026-0441;;;1;ja;Digital;René Krüger;Pilze im Herbst;
+Stapel_02/K110.pdf;Sitzungsprotokoll;Nachbarschaft Hainrode;01.03.2026;SP-2026-0442;;;1;nein;Scan, Graustufen;René Krüger;Kräutergarten;
+Stapel_03/K111.pdf;Angebot;Gartenmarkt Hecke;06.06.2023;AN-2023-0518;171,90;Angebotssumme;1;nein;Scan, Schwarzweiß;Zoë Schäfer;Hochbeet;V-2023-746
+Stapel_03/K112.pdf;Lieferschein;Gartenmarkt Hecke;13.06.2023;LS-2023-0519;;;1;ja;Digital;Zoë Schäfer;Hochbeet;V-2023-746
+Stapel_03/K113.pdf;Rechnung;Gartenmarkt Hecke;15.06.2023;RE-2023-0520;171,90;Bruttobetrag;1;ja;Digital;Zoë Schäfer;Hochbeet;V-2023-746
+Stapel_03/K114.pdf;Zahlungserinnerung;Gartenmarkt Hecke;08.07.2023;ZE-2023-0521;171,90;Offener Betrag;1;ja;Digital;Zoë Schäfer;Hochbeet;V-2023-746
+Stapel_03/K115.pdf;Terminbestätigung;Gesundheitshaus Moosbrück;24.06.2023;TB-2023-0522;;;1;nein;Scan, schräg;Zoë Schäfer;Ergotherapie;
+Stapel_03/K116.pdf;Beitragsmitteilung;Wiesenblick Versicherung;05.07.2023;BV-2023-0523;128,64;Jahresbeitrag;1;ja;Digital;Zoë Schäfer;Fahrrad;
+Stapel_03/K117.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;16.07.2023;HV-2023-0524;;;1;ja;Digital;Zoë Schäfer;Gegensprechanlage;
+Stapel_03/K118.pdf;Elternbrief;Schule am Röhricht;27.07.2023;EB-2023-0525;12,50;Kosten pro Kind;1;ja;Digital;Zoë Schäfer;Freilichtmuseum;
+Stapel_03/K119.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;07.08.2023;KB-2023-0526;;;1;ja;Digital;Zoë Schäfer;Gemüsekiste;
+Stapel_03/K120.pdf;Buchungsbestätigung;Ferienhof Weidenblick;18.08.2023;BU-2023-0527;288,00;Reisepreis;1;nein;Scan, Schwarzweiß;Zoë Schäfer;Wanderhütte;
+Stapel_03/K121.pdf;Abholbenachrichtigung;Bücherei Moosbrück;29.08.2023;AB-2023-0528;;;1;ja;Digital;Zoë Schäfer;Das stille Tal;
+Stapel_03/K122.pdf;Kursanmeldung;Bildungswerk Süd;09.09.2023;KU-2023-0529;;;1;nein;Scan, Graustufen;Zoë Schäfer;Fotografie;
+Stapel_03/K123.pdf;Rücksendeformular;Versandhaus Wolke;20.09.2023;RS-2023-0530;;;1;nein;Scan, Graustufen;Zoë Schäfer;Fahrradhelm;
+Stapel_03/K124.pdf;Übergabeprotokoll;Wohnbau Aue;01.10.2023;UE-2023-0531;;;1;nein;Scan, blass;Zoë Schäfer;Kellerschlüssel;
+Stapel_03/K125.pdf;Bestellformular;Hofladen Zeller;12.10.2023;BE-2023-0532;;;1;ja;Digital;Zoë Schäfer;Birnensaft;
+Stapel_03/K126.pdf;Kontoauszug;Uferbogen Testbank;23.10.2023;KA-2023-0533;2.433,03;Endsaldo;1;ja;Digital;Zoë Schäfer;Lerchenfeld;
+Stapel_03/K127.pdf;Fahrtenbuch;Mobilkreis Lerchenfeld;03.11.2023;FB-2023-0534;;;1;nein;Scan, schräg;Zoë Schäfer;Lerchenfeld;
+Stapel_03/K128.pdf;Inventarliste;Quartierwerk Lerchenfeld;14.01.2023;IN-2023-0535;;;1;nein;Scan, blass;Zoë Schäfer;Lerchenfeld;
+Stapel_03/K129.pdf;Stromabrechnung;Versorgungswerk Moosbrück;22.01.2023;ST-2023-0536;49,36;Guthaben;2;nein;Scan, Graustufen;Zoë Schäfer;Haushaltsstrom;
+Stapel_03/K130.pdf;Wasserabrechnung;Versorgungswerk Moosbrück;22.01.2023;WA-2023-0537;48,82;Guthaben;2;ja;Digital;Zoë Schäfer;Trinkwasser;
+Stapel_03/K131.pdf;Wärmeabrechnung;Versorgungswerk Moosbrück;22.01.2023;FW-2023-0538;53,36;Guthaben;2;ja;Digital;Zoë Schäfer;Fernwärme;
+Stapel_03/K132.pdf;Kassenbon;Marktladen Moosbrück;27.02.2023;BO-2023-0539;16,27;Einkauf;1;ja;Digital;;Bergkäse;
+Stapel_03/K133.pdf;Eintrittskarte;Kulturhalle Moosbrück;10.03.2023;EK-2023-0540;31,50;Ticketpreis;1;nein;Scan, Graustufen;Zoë Schäfer;Acht Saiten;
+Stapel_03/K134.pdf;Teilnahmebescheinigung;Akademie Moosbrück;21.03.2023;TN-2023-0541;;;1;nein;Scan, Graustufen;Zoë Schäfer;Schreiben für Kinder;
+Stapel_03/K135.pdf;Sitzungsprotokoll;Nachbarschaft Moosbrück;01.04.2023;SP-2023-0542;;;1;ja;Digital;Zoë Schäfer;Insektenhotel;
+Stapel_03/K136.pdf;Angebot;Nordlicht Foto;06.07.2024;AN-2024-0618;409,90;Angebotssumme;1;ja;Digital;Lukas Bär;Festbrennweite 50 mm;V-2024-747
+Stapel_03/K137.pdf;Lieferschein;Nordlicht Foto;13.07.2024;LS-2024-0619;;;1;nein;Scan, kopfstehend;Lukas Bär;Festbrennweite 50 mm;V-2024-747
+Stapel_03/K138.pdf;Rechnung;Nordlicht Foto;15.07.2024;RE-2024-0620;409,90;Bruttobetrag;1;ja;Digital;Lukas Bär;Festbrennweite 50 mm;V-2024-747
+Stapel_03/K139.pdf;Zahlungserinnerung;Nordlicht Foto;07.08.2024;ZE-2024-0621;409,90;Offener Betrag;1;nein;Scan, Graustufen;Lukas Bär;Festbrennweite 50 mm;V-2024-747
+Stapel_03/K140.pdf;Terminbestätigung;Gesundheitshaus Quellstadt;24.07.2024;TB-2024-0622;;;1;nein;Scan, blass;Lukas Bär;Zahnreinigung;
+Stapel_03/K141.pdf;Beitragsmitteilung;Wiesenblick Versicherung;04.08.2024;BV-2024-0623;144,05;Jahresbeitrag;1;ja;Digital;Lukas Bär;Glasbruch;
+Stapel_03/K142.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;15.08.2024;HV-2024-0624;;;1;nein;Scan, schräg;Lukas Bär;Heizkörper;
+Stapel_03/K143.pdf;Elternbrief;Schule am Röhricht;26.08.2024;EB-2024-0625;14,00;Kosten pro Kind;1;nein;Scan, Graustufen;Lukas Bär;Imkerei;
+Stapel_03/K144.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;06.09.2024;KB-2024-0626;;;1;ja;Digital;Lukas Bär;Sportkurs;
+Stapel_03/K145.pdf;Buchungsbestätigung;Ferienhof Weidenblick;17.09.2024;BU-2024-0627;328,50;Reisepreis;1;ja;Digital;Lukas Bär;Stellplatz am See;
+Stapel_03/K146.pdf;Abholbenachrichtigung;Bücherei Quellstadt;28.09.2024;AB-2024-0628;;;1;nein;Scan, blass;Lukas Bär;Der violette Zug;
+Stapel_03/K147.pdf;Kursanmeldung;Bildungswerk Süd;09.10.2024;KU-2024-0629;;;1;nein;Scan, schräg;Lukas Bär;Pilzkunde;
+Stapel_03/K148.pdf;Rücksendeformular;Versandhaus Wolke;20.10.2024;RS-2024-0630;;;1;nein;Scan, schräg;Lukas Bär;Regenmantel;
+Stapel_03/K149.pdf;Übergabeprotokoll;Wohnbau Aue;31.10.2024;UE-2024-0631;;;1;ja;Digital;Lukas Bär;Torschlüssel;
+Stapel_03/K150.pdf;Bestellformular;Hofladen Zeller;12.01.2024;BE-2024-0632;;;1;ja;Digital;Lukas Bär;Walnüsse;
+Stapel_03/K151.pdf;Kontoauszug;Uferbogen Testbank;23.01.2024;KA-2024-0633;2.562,32;Endsaldo;1;ja;Digital;Lukas Bär;Obere Au;
+Stapel_03/K152.pdf;Fahrtenbuch;Mobilkreis Obere Au;03.02.2024;FB-2024-0634;;;1;ja;Digital;Lukas Bär;Obere Au;
+Stapel_03/K153.pdf;Inventarliste;Quartierwerk Obere Au;14.02.2024;IN-2024-0635;;;1;nein;Scan, blass;Lukas Bär;Obere Au;
+Stapel_03/K154.pdf;Stromabrechnung;Versorgungswerk Quellstadt;23.01.2024;ST-2024-0636;41,20;Nachzahlung;2;ja;Digital;Lukas Bär;Haushaltsstrom;
+Stapel_03/K155.pdf;Wasserabrechnung;Versorgungswerk Quellstadt;23.01.2024;WA-2024-0637;46,04;Nachzahlung;2;nein;Scan, Graustufen;Lukas Bär;Trinkwasser;
+Stapel_03/K156.pdf;Wärmeabrechnung;Versorgungswerk Quellstadt;23.01.2024;FW-2024-0638;43,00;Nachzahlung;2;ja;Digital;Lukas Bär;Fernwärme;
+Stapel_03/K157.pdf;Kassenbon;Marktladen Quellstadt;29.03.2024;BO-2024-0639;16,58;Einkauf;1;nein;Scan, schräg;;Tofu;
+Stapel_03/K158.pdf;Eintrittskarte;Kulturhalle Quellstadt;09.04.2024;EK-2024-0640;35,00;Ticketpreis;1;ja;Digital;Lukas Bär;Unter Wasser;
+Stapel_03/K159.pdf;Teilnahmebescheinigung;Akademie Quellstadt;20.04.2024;TN-2024-0641;;;1;nein;Scan, blass;Lukas Bär;Druckgrafik;
+Stapel_03/K160.pdf;Sitzungsprotokoll;Nachbarschaft Quellstadt;01.05.2024;SP-2024-0642;;;1;ja;Digital;Lukas Bär;Fahrradständer;
+Stapel_04/K161.pdf;Angebot;Werkzeug Huber;06.08.2025;AN-2025-0718;272,90;Angebotssumme;1;nein;Scan, kopfstehend;Sophie Nguyen;Akkuschrauber;V-2025-748
+Stapel_04/K162.pdf;Lieferschein;Werkzeug Huber;13.08.2025;LS-2025-0719;;;1;nein;Scan, blass;Sophie Nguyen;Akkuschrauber;V-2025-748
+Stapel_04/K163.pdf;Rechnung;Werkzeug Huber;15.08.2025;RE-2025-0720;272,90;Bruttobetrag;1;nein;Scan, blass;Sophie Nguyen;Akkuschrauber;V-2025-748
+Stapel_04/K164.pdf;Zahlungserinnerung;Werkzeug Huber;07.09.2025;ZE-2025-0721;272,90;Offener Betrag;1;ja;Digital;Sophie Nguyen;Akkuschrauber;V-2025-748
+Stapel_04/K165.pdf;Terminbestätigung;Gesundheitshaus Südfeld;25.08.2025;TB-2025-0722;;;1;ja;Digital;Sophie Nguyen;Ernährungsberatung;
+Stapel_04/K166.pdf;Beitragsmitteilung;Wiesenblick Versicherung;05.09.2025;BV-2025-0723;159,46;Jahresbeitrag;1;ja;Digital;Sophie Nguyen;Tierhalterhaftpflicht;
+Stapel_04/K167.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;16.09.2025;HV-2025-0724;;;1;nein;Scan, blass;Sophie Nguyen;Waschküche;
+Stapel_04/K168.pdf;Elternbrief;Schule am Röhricht;27.09.2025;EB-2025-0725;15,50;Kosten pro Kind;1;ja;Digital;Sophie Nguyen;Theaterbesuch;
+Stapel_04/K169.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;08.10.2025;KB-2025-0726;;;1;ja;Digital;Sophie Nguyen;Lesekreis;
+Stapel_04/K170.pdf;Buchungsbestätigung;Ferienhof Weidenblick;19.10.2025;BU-2025-0727;369,00;Reisepreis;1;nein;Scan, Schwarzweiß;Sophie Nguyen;Familienzimmer;
+Stapel_04/K171.pdf;Abholbenachrichtigung;Bücherei Südfeld;30.10.2025;AB-2025-0728;;;1;ja;Digital;Sophie Nguyen;Nacht am Fluss;
+Stapel_04/K172.pdf;Kursanmeldung;Bildungswerk Süd;10.01.2025;KU-2025-0729;;;1;nein;Scan, Graustufen;Sophie Nguyen;Brotbacken;
+Stapel_04/K173.pdf;Rücksendeformular;Versandhaus Wolke;21.01.2025;RS-2025-0730;;;1;ja;Digital;Sophie Nguyen;Druckerpatrone;
+Stapel_04/K174.pdf;Übergabeprotokoll;Wohnbau Aue;01.02.2025;UE-2025-0731;;;1;ja;Digital;Sophie Nguyen;Schließkarte;
+Stapel_04/K175.pdf;Bestellformular;Hofladen Zeller;12.02.2025;BE-2025-0732;;;1;ja;Digital;Sophie Nguyen;Bienenhonig;
+Stapel_04/K176.pdf;Kontoauszug;Uferbogen Testbank;23.02.2025;KA-2025-0733;2.691,61;Endsaldo;1;ja;Digital;Sophie Nguyen;Alte Ziegelei;
+Stapel_04/K177.pdf;Fahrtenbuch;Mobilkreis Alte Ziegelei;06.03.2025;FB-2025-0734;;;1;nein;Scan, Graustufen;Sophie Nguyen;Alte Ziegelei;
+Stapel_04/K178.pdf;Inventarliste;Quartierwerk Alte Ziegelei;17.03.2025;IN-2025-0735;;;1;ja;Digital;Sophie Nguyen;Alte Ziegelei;
+Stapel_04/K179.pdf;Stromabrechnung;Versorgungswerk Südfeld;24.01.2025;ST-2025-0736;48,24;Guthaben;2;nein;Scan, schräg;Sophie Nguyen;Haushaltsstrom;
+Stapel_04/K180.pdf;Wasserabrechnung;Versorgungswerk Südfeld;24.01.2025;WA-2025-0737;51,10;Guthaben;2;ja;Digital;Sophie Nguyen;Trinkwasser;
+Stapel_04/K181.pdf;Wärmeabrechnung;Versorgungswerk Südfeld;24.01.2025;FW-2025-0738;52,64;Guthaben;2;nein;Scan, schräg;Sophie Nguyen;Fernwärme;
+Stapel_04/K182.pdf;Kassenbon;Marktladen Südfeld;30.04.2025;BO-2025-0739;16,89;Einkauf;1;nein;Scan, kopfstehend;;Möhrensaft;
+Stapel_04/K183.pdf;Eintrittskarte;Kulturhalle Südfeld;11.05.2025;EK-2025-0740;38,50;Ticketpreis;1;ja;Digital;Sophie Nguyen;Blaue Stunde;
+Stapel_04/K184.pdf;Teilnahmebescheinigung;Akademie Südfeld;22.05.2025;TN-2025-0741;;;1;ja;Digital;Sophie Nguyen;Gärten im Klimawandel;
+Stapel_04/K185.pdf;Sitzungsprotokoll;Nachbarschaft Südfeld;02.06.2025;SP-2025-0742;;;1;ja;Digital;Sophie Nguyen;Schaukasten;
+Stapel_04/K186.pdf;Angebot;Netzwerkhaus Ost;06.09.2026;AN-2026-0818;269,60;Angebotssumme;1;ja;Digital;Nils von der Au;Netzwerkswitch;V-2026-749
+Stapel_04/K187.pdf;Lieferschein;Netzwerkhaus Ost;13.09.2026;LS-2026-0819;;;1;nein;Scan, blass;Nils von der Au;Netzwerkswitch;V-2026-749
+Stapel_04/K188.pdf;Rechnung;Netzwerkhaus Ost;15.09.2026;RE-2026-0820;269,60;Bruttobetrag;1;nein;Scan, Graustufen;Nils von der Au;Netzwerkswitch;V-2026-749
+Stapel_04/K189.pdf;Zahlungserinnerung;Netzwerkhaus Ost;08.10.2026;ZE-2026-0821;269,60;Offener Betrag;1;ja;Digital;Nils von der Au;Netzwerkswitch;V-2026-749
+Stapel_04/K190.pdf;Terminbestätigung;Gesundheitshaus Weidenau;25.09.2026;TB-2026-0822;;;1;ja;Digital;Nils von der Au;Augenprüfung;
+Stapel_04/K191.pdf;Beitragsmitteilung;Wiesenblick Versicherung;06.10.2026;BV-2026-0823;174,87;Jahresbeitrag;1;nein;Scan, blass;Nils von der Au;Campingfahrzeug;
+Stapel_04/K192.pdf;Handwerkerankündigung;Hausverwaltung Kiesel;17.10.2026;HV-2026-0824;;;1;ja;Digital;Nils von der Au;Kellertreppe;
+Stapel_04/K193.pdf;Elternbrief;Schule am Röhricht;28.10.2026;EB-2026-0825;17,00;Kosten pro Kind;1;ja;Digital;Nils von der Au;Wasserkraftwerk;
+Stapel_04/K194.pdf;Kündigungsbestätigung;Gemeinschaftshaus am Tor;08.01.2026;KB-2026-0826;;;1;nein;Scan, schräg;Nils von der Au;Werkstattplatz;
+Stapel_04/K195.pdf;Buchungsbestätigung;Ferienhof Weidenblick;19.01.2026;BU-2026-0827;409,50;Reisepreis;1;ja;Digital;Nils von der Au;Tiny House;
+Stapel_04/K196.pdf;Abholbenachrichtigung;Bücherei Weidenau;30.01.2026;AB-2026-0828;;;1;ja;Digital;Nils von der Au;Wege durchs Filstal;
+Stapel_04/K197.pdf;Kursanmeldung;Bildungswerk Süd;10.02.2026;KU-2026-0829;;;1;ja;Digital;Nils von der Au;Geologie;
+Stapel_04/K198.pdf;Rücksendeformular;Versandhaus Wolke;21.02.2026;RS-2026-0830;;;1;nein;Scan, schräg;Nils von der Au;Türgriff;
+Stapel_04/K199.pdf;Übergabeprotokoll;Wohnbau Aue;04.03.2026;UE-2026-0831;;;1;nein;Scan, blass;Nils von der Au;Fahrradschlüssel;
+Stapel_04/K200.pdf;Bestellformular;Hofladen Zeller;15.03.2026;BE-2026-0832;;;1;nein;Scan, schräg;Nils von der Au;Rapsöl;
+Stapel_04/K201.pdf;Kontoauszug;Uferbogen Testbank;26.03.2026;KA-2026-0833;2.820,90;Endsaldo;1;ja;Digital;Nils von der Au;Schönblick;
+Stapel_04/K202.pdf;Fahrtenbuch;Mobilkreis Schönblick;06.04.2026;FB-2026-0834;;;1;nein;Scan, Graustufen;Nils von der Au;Schönblick;
+Stapel_04/K203.pdf;Inventarliste;Quartierwerk Schönblick;17.04.2026;IN-2026-0835;;;1;ja;Digital;Nils von der Au;Schönblick;
+Stapel_04/K204.pdf;Stromabrechnung;Versorgungswerk Weidenau;25.01.2026;ST-2026-0836;42,32;Nachzahlung;2;ja;Digital;Nils von der Au;Haushaltsstrom;
+Stapel_04/K205.pdf;Wasserabrechnung;Versorgungswerk Weidenau;25.01.2026;WA-2026-0837;43,76;Nachzahlung;2;nein;Scan, Graustufen;Nils von der Au;Trinkwasser;
+Stapel_04/K206.pdf;Wärmeabrechnung;Versorgungswerk Weidenau;25.01.2026;FW-2026-0838;43,72;Nachzahlung;2;ja;Digital;Nils von der Au;Fernwärme;
+Stapel_04/K207.pdf;Kassenbon;Marktladen Weidenau;31.05.2026;BO-2026-0839;17,20;Einkauf;1;nein;Scan, Graustufen;;Ziegenkäse;
+Stapel_04/K208.pdf;Eintrittskarte;Kulturhalle Weidenau;11.06.2026;EK-2026-0840;42,00;Ticketpreis;1;ja;Digital;Nils von der Au;Wellenreiter;
+Stapel_04/K209.pdf;Teilnahmebescheinigung;Akademie Weidenau;22.06.2026;TN-2026-0841;;;1;ja;Digital;Nils von der Au;Die Kunst des Zuhörens;
+Stapel_04/K210.pdf;Sitzungsprotokoll;Nachbarschaft Weidenau;03.07.2026;SP-2026-0842;;;1;ja;Digital;Nils von der Au;Gartentor;

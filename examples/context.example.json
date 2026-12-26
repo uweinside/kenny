@@ -1,0 +1,82 @@
+{
+  "eigene_namen": [
+    "Erika Mustermann",
+    "Max Mustermann"
+  ],
+  "personen": {
+    "Erika": "Erika Mustermann",
+    "Max": "Max Mustermann"
+  },
+  "haushalte": {
+    "Musterweg": [
+      "Erika",
+      "Max"
+    ]
+  },
+  "gemeinschaften": {},
+  "personenregel": "Person nur taggen, wenn sie im Dokument direkt betroffen ist.",
+  "immobilien": {
+    "Wohnung Beispielstadt": {
+      "adresse": "Beispielstraße 1, Beispielstadt",
+      "mieter": {
+        "OG": "Hans Beispiel"
+      },
+      "frueher": [],
+      "eigentuemer": "Erika"
+    }
+  },
+  "immobilienregel": "Immobilie nur taggen, wenn sie im Dokument genannt ist.",
+  "fahrzeuge": {
+    "Familienauto": {
+      "modell": "Beispiel Kombi",
+      "kennzeichen": "B-XY 123",
+      "stichworte": [
+        "Kombi"
+      ]
+    },
+    "Wohnmobil": {
+      "modell": "Reisemobil 600",
+      "stichworte": [
+        "Wohnmobil",
+        "Reisemobil"
+      ]
+    }
+  },
+  "fahrzeugregel": "Fahrzeug nur bei Kennzeichen oder eindeutigem Modell taggen.",
+  "korrespondenten": {
+    "regel": "Korrespondent ist die Gegenpartei, nie die eigene Seite. Kurzform ohne Rechtsform bevorzugen.",
+    "bankhinweise": {
+      "Beispielbank": [
+        "Beispielbank AG",
+        "BB Direkt"
+      ]
+    },
+    "schreibweisen": {
+      "beispielshop.de": "beispielshop.de AG"
+    }
+  },
+  "zielbetrieb": {
+    "titel": "Gegenstand – Zweck/Beschreibung – Gegenpartei"
+  },
+  "tagregeln": {
+    "Versicherung": "Policen, Beitragsrechnungen und Schreiben von Versicherern.",
+    "Fahrzeug": "Dokumente zu einem Fahrzeug.",
+    "Nebenkosten JJJJ": "Nebenkosten- und Betriebskostenabrechnungen für das Abrechnungsjahr."
+  },
+  "zusatzfelder": {
+    "Rechnungsnummer": "Text",
+    "Rechnungsbetrag": "Geldbetrag",
+    "Kundennummer": "Text",
+    "Vertragsnummer": "Text",
+    "Fälligkeitsdatum": "Datum",
+    "Abrechnungszeitraum von": "Datum",
+    "Abrechnungszeitraum bis": "Datum",
+    "Produkt / Gegenstand": "Text"
+  },
+  "fahrzeugkonflikte": [
+    [
+      "Familienauto",
+      "Wohnmobil"
+    ]
+  ]
+}

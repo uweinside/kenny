@@ -1,0 +1,25 @@
+@page "/settings/about"
+@inject DateDisplay Dates
+@inject BuildInformation Build
+
+<PageTitle>@Text["Settings.About"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <section class="card max-w-3xl md:p-7" aria-labelledby="about">
+        <h2 id="about">@Text["Settings.About"]</h2>
+        <dl class="mt-5 grid gap-4">
+            <div>
+                <dt class="font-semibold">@Text["About.BuildDate"]</dt>
+                <dd>@(Build.BuiltAt is { } date ? Dates.DateTime(date) : Text["About.Unavailable"])</dd>
+            </div>
+            <div>
+                <dt class="font-semibold">@Text["About.Commit"]</dt>
+                <dd class="break-all font-mono">@(Build.Commit ?? Text["About.Unavailable"])</dd>
+            </div>
+        </dl>
+    </section>
+</div>

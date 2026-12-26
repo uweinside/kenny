@@ -1,0 +1,54 @@
+@rendermode InteractiveServer
+@inherits InboxObserver
+
+@if (Snapshot is { } snapshot)
+{
+    var scanning = snapshot.Working.Count(job => job.State == JobState.Scanning);
+    var processing = snapshot.Working.Count - scanning;
+    var limited = snapshot.Ready.Concat(snapshot.Working).Concat(snapshot.Recovery)
+        .Any(job => job.MistralProblem == MistralOcrProblem.DailyLimit || job.AnalysisProblem == AnalysisProblem.DailyLimit);
+    @if (snapshot.Ready.Count + snapshot.Working.Count + snapshot.Recovery.Count > 0 || limited)
+    {
+        <section class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-sage-100 px-5 py-4" aria-label="@Text["HomeActivity.AriaLabel"]" role="status">
+            <img src="@Assets["img/inbox.webp"]" alt="" width="256" height="174" class="h-8 w-10 object-contain" />
+            @if (snapshot.Ready.Count > 0)
+            {
+                <span class="font-semibold">@Text.Format(snapshot.Ready.Count == 1 ? "HomeActivity.ReadyOne" : "HomeActivity.ReadyMany", snapshot.Ready.Count)</span>
+            }
+            @if (processing > 0)
+            {
+                <span>@Text.Format(processing == 1 ? "HomeActivity.ProcessingOne" : "HomeActivity.ProcessingMany", processing)</span>
+            }
+            @if (scanning > 0)
+            {
+                <span>@Text.Format(scanning == 1 ? "HomeActivity.ScanningOne" : "HomeActivity.ScanningMany", scanning)</span>
+            }
+            @if (snapshot.Recovery.Count > 0)
+            {
+                <span class="font-semibold text-brick-700">@Text.Format(snapshot.Recovery.Count == 1 ? "HomeActivity.RecoveryOne" : "HomeActivity.RecoveryMany", snapshot.Recovery.Count)</span>
+            }
+            @if (limited)
+            {
+                <span>@Text["HomeActivity.Limited"]</span>
+            }
+            <span class="ml-auto flex flex-wrap gap-x-4 gap-y-2">
+                @if (snapshot.Next is not null)
+                {
+                    <a href="continue" class="font-semibold">@Text["HomeActivity.ReviewNext"] →</a>
+                }
+                @if (snapshot.Working.Count > 0)
+                {
+                    <a href="inbox/processing" class="font-semibold">@Text["HomeActivity.ViewProgress"]</a>
+                }
+                @if (snapshot.Recovery.Count > 0)
+                {
+                    <a href="inbox/attention" class="font-semibold">@Text["HomeActivity.CheckDocuments"]</a>
+                }
+                @if (limited)
+                {
+                    <a href="settings#usage" class="font-semibold">@Text["HomeActivity.ViewUsage"]</a>
+                }
+            </span>
+        </section>
+    }
+}

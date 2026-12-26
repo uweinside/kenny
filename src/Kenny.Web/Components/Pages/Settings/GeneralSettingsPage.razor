@@ -1,0 +1,211 @@
+@page "/settings"
+@rendermode InteractiveServer
+@inject SettingsEditor Editor
+@inject DateDisplay Dates
+@inject TimeProvider Time
+@inject Spending Spending
+
+<PageTitle>@Text["Navigation.Settings"] – Kenny</PageTitle>
+
+<h1>@Text["Navigation.Settings"]</h1>
+<p class="muted mt-1">@Text["GeneralSettings.Intro"]</p>
+
+<div class="settings-layout">
+    <SettingsNav />
+
+    <div class="max-w-3xl">
+    <section id="usage" class="card mb-6" aria-labelledby="usage-heading">
+        <h2 id="usage-heading">@Text["Navigation.UsageCosts"]</h2>
+        @if (_spending is { } spending)
+        {
+            <p class="muted mt-2">@Text.Format("GeneralSettings.UsageEstimate", Text.Usd(spending.TodayUsd), Text.Usd(spending.DailyLimitUsd))</p>
+            @if (spending.DailyLimitUsd > 0)
+            {
+                var share = (int)Math.Clamp(spending.TodayUsd / spending.DailyLimitUsd * 100, 0, 100);
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-cream-200" role="progressbar"
+                     aria-label="@Text["GeneralSettings.BudgetUsed"]" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@share">
+                    <div class="h-full rounded-full @(share >= 80 ? "bg-coral-400" : "bg-lagoon-400")" style="width: @(share)%"></div>
+                </div>
+            }
+        }
+        else
+        {
+            <p class="muted mt-2" role="status">@Text["GeneralSettings.LoadingUsage"]</p>
+        }
+    </section>
+    <section class="card @@container md:p-7" aria-labelledby="general">
+        <h2 id="general">@Text["Settings.General"]</h2>
+
+        <EditForm Model="_form" OnSubmit="SaveAsync" class="mt-5">
+            <div class="form-grid">
+                <label for="date-format" class="label">@Text["GeneralSettings.DateFormat"]</label>
+                <div>
+                    <InputText id="date-format" class="input w-full max-w-xs font-mono" @bind-Value="_form.DateFormat" @bind-Value:event="oninput" />
+                    <p class="mt-1 text-sm text-ink-500">@Text["GeneralSettings.Today"] <strong class="text-ink-900">@Preview(_form.DateFormat)</strong></p>
+                    @DefaultHint(_form.DateFormat, Defaults.DateFormat, () => _form.DateFormat = Defaults.DateFormat ?? "")
+                </div>
+
+                <label for="time-format" class="label">@Text["GeneralSettings.TimeFormat"]</label>
+                <div>
+                    <InputText id="time-format" class="input w-full max-w-xs font-mono" @bind-Value="_form.TimeFormat" @bind-Value:event="oninput" />
+                    <p class="mt-1 text-sm text-ink-500">@Text["GeneralSettings.Now"] <strong class="text-ink-900">@Preview(_form.TimeFormat)</strong></p>
+                    @DefaultHint(_form.TimeFormat, Defaults.TimeFormat, () => _form.TimeFormat = Defaults.TimeFormat ?? "")
+                </div>
+
+                <label for="daily-limit" class="label">@Text["GeneralSettings.MistralLimit"]</label>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-ink-500">$</span>
+                        <InputNumber id="daily-limit" class="input w-32" step="0.5" min="0" @bind-Value="_form.DailyLimitUsd" />
+                    </div>
+                    <p class="mt-1 text-sm text-ink-500">@Text["GeneralSettings.MistralLimitHint"]</p>
+                    @DefaultHint(_form.DailyLimitUsd, Defaults.DailyLimitUsd, () => _form.DailyLimitUsd = Defaults.DailyLimitUsd ?? 0, v => Text.Usd(v ?? 0))
+                </div>
+
+                <label for="retention" class="label">@Text["GeneralSettings.Retention"]</label>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <InputNumber id="retention" class="input w-24" min="1" max="365" @bind-Value="_form.RetentionDays" />
+                        <span class="text-ink-500">@Text["Common.Days"]</span>
+                    </div>
+                    <p class="mt-1 text-sm text-ink-500">@Text["GeneralSettings.RetentionHint"]</p>
+                    @DefaultHint(_form.RetentionDays, Defaults.RetentionDays, () => _form.RetentionDays = Defaults.RetentionDays ?? 14, v => Text.Format("Common.DaysCount", v ?? 0))
+                </div>
+
+                <label for="session" class="label">@Text["GeneralSettings.SessionLength"]</label>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <InputNumber id="session" class="input w-24" min="1" max="365" @bind-Value="_form.SessionDays" />
+                        <span class="text-ink-500">@Text["GeneralSettings.DaysAfterVisit"]</span>
+                    </div>
+                    @DefaultHint(_form.SessionDays, Defaults.SessionDays, () => _form.SessionDays = Defaults.SessionDays ?? 30, v => Text.Format("Common.DaysCount", v ?? 0))
+                </div>
+            </div>
+
+            @if (_result is { Saved: false } result)
+            {
+                <ul class="alert alert-problem mt-6 list-inside list-disc space-y-1" role="alert">
+                    @foreach (var problem in result.Problems)
+                    {
+                        <li>@Text.For(problem)</li>
+                    }
+                </ul>
+            }
+            else if (_result is { Saved: true })
+            {
+                <p class="alert alert-info mt-6" role="status">@Text["GeneralSettings.Saved"]</p>
+            }
+
+            <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-cream-200 pt-5">
+                <button type="submit" class="btn btn-primary" disabled="@_saving">@(_saving ? Text["Common.Saving"] : Text["Common.Save"])</button>
+                <button type="button" class="btn" disabled="@_saving" @onclick="Load">@Text["Common.UndoChanges"]</button>
+                @if (Editor.GeneralChange is { } change)
+                {
+                    <span class="ml-auto text-sm text-ink-400">@Text.Format("Settings.LastChangedBy", change.ChangedBy, Dates.DateTime(change.Changed))</span>
+                }
+            </div>
+        </EditForm>
+    </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    Task<AuthenticationState>? Authentication { get; set; }
+
+    GeneralForm _form = new();
+    SettingsSaveResult? _result;
+    SpendingSummary? _spending;
+    bool _saving;
+
+    GeneralSettings Defaults => Editor.GeneralDefaults;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Load();
+        _spending = await Spending.SummaryAsync(CancellationToken.None);
+    }
+
+    void Load()
+    {
+        var current = Editor.General;
+        _form = new GeneralForm
+        {
+            DateFormat = current.DateFormat ?? "",
+            TimeFormat = current.TimeFormat ?? "",
+            DailyLimitUsd = current.DailyLimitUsd ?? 0,
+            RetentionDays = current.RetentionDays ?? 14,
+            SessionDays = current.SessionDays ?? 30,
+        };
+        _result = null;
+    }
+
+    async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var user = Authentication is null ? null : (await Authentication).User.Identity?.Name;
+            _result = await Editor.SaveGeneralAsync(new GeneralSettings
+            {
+                DateFormat = _form.DateFormat.Trim(),
+                TimeFormat = _form.TimeFormat.Trim(),
+                DailyLimitUsd = _form.DailyLimitUsd,
+                RetentionDays = _form.RetentionDays,
+                SessionDays = _form.SessionDays,
+            }, user ?? "unknown", CancellationToken.None);
+            if (_result.Saved)
+            {
+                var saved = _result;
+                Load();
+                _result = saved;
+                _spending = await Spending.SummaryAsync(CancellationToken.None);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    // A live example while typing; an invalid format shows as such instead of an error.
+    string Preview(string format)
+    {
+        if (string.IsNullOrWhiteSpace(format))
+            return "–";
+        try
+        {
+            var now = TimeZoneInfo.ConvertTime(Time.GetUtcNow(), Time.LocalTimeZone);
+            return now.ToString(format, CultureInfo.CurrentCulture);
+        }
+        catch (FormatException)
+        {
+            return Text["GeneralSettings.InvalidFormat"];
+        }
+    }
+
+    RenderFragment DefaultHint<T>(T value, T? fallback, Action reset, Func<T?, string>? show = null) => __builder =>
+    {
+        var shown = show ?? (v => v?.ToString() ?? "");
+        if (EqualityComparer<T>.Default.Equals(value, fallback!))
+        {
+            <p class="mt-1 text-xs text-ink-400">@Text["Settings.Default"]</p>
+        }
+        else
+        {
+            <p class="mt-1 text-xs text-ink-500">
+                @Text.Format("Settings.ChangedDefault", shown(fallback))
+                <button type="button" class="ml-1 cursor-pointer font-semibold text-lagoon-600 hover:underline" @onclick="reset">@Text["Settings.UseDefault"]</button>
+            </p>
+        }
+    };
+
+    sealed class GeneralForm
+    {
+        public string DateFormat { get; set; } = "";
+        public string TimeFormat { get; set; } = "";
+        public decimal DailyLimitUsd { get; set; }
+        public int RetentionDays { get; set; }
+        public int SessionDays { get; set; }
+    }
+}

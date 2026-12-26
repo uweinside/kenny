@@ -1,0 +1,80 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+
+<header class="bg-ink-950 text-white shadow-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 md:px-8">
+        <a href="" class="group flex items-center gap-3 no-underline hover:no-underline" aria-label="@Text["Layout.HomeLink"]">
+            <span class="grid size-12 place-items-center rounded-full bg-lagoon-100 ring-2 ring-lagoon-400/60 transition group-hover:rotate-[-6deg] group-hover:bg-lagoon-200">
+                <img src="@Assets["img/kenny-128.webp"]" alt="" width="40" height="40" class="size-10" />
+            </span>
+            <span class="font-display text-xl font-bold text-white">Kenny</span>
+        </a>
+        <AuthorizeView>
+            <Authorized>
+                <nav aria-label="Kenny" class="order-3 flex w-full flex-wrap items-center gap-x-1 gap-y-2 border-t border-white/15 pt-2 lg:order-none lg:w-auto lg:border-0 lg:pt-0">
+                    <a href="" aria-current="@(IsActive("home") ? "page" : null)" class="rounded-lg px-3 py-1.5 font-semibold text-cream-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline @(IsActive("home") ? "bg-white/10 ring-1 ring-lagoon-200" : "")">@Text["Navigation.Home"]</a>
+                    <a href="inbox" aria-current="@(IsActive("inbox") ? "page" : null)" class="rounded-lg px-3 py-1.5 font-semibold text-cream-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline @(IsActive("inbox") ? "bg-white/10 ring-1 ring-lagoon-200" : "")">
+                        @Text["Navigation.Inbox"]
+                        <InboxBadge />
+                    </a>
+                    <a href="research" aria-current="@(IsActive("research") ? "page" : null)" class="rounded-lg px-3 py-1.5 font-semibold text-cream-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline @(IsActive("research") ? "bg-white/10 ring-1 ring-lagoon-200" : "")">@Text["Navigation.Research"]</a>
+                    <a href="trash" aria-current="@(IsActive("trash") ? "page" : null)" class="rounded-lg px-3 py-1.5 font-semibold text-cream-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline @(IsActive("trash") ? "bg-white/10 ring-1 ring-lagoon-200" : "")">@Text["Navigation.Trash"]</a>
+                    <a href="inbox/history" aria-current="@(IsActive("history") ? "page" : null)" class="rounded-lg px-3 py-1.5 font-semibold text-cream-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline @(IsActive("history") ? "bg-white/10 ring-1 ring-lagoon-200" : "")">
+                        @Text["Navigation.History"]
+                    </a>
+                </nav>
+                <details class="relative ml-auto">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-cream-200 hover:bg-white/10 hover:text-white">
+                        <span class="grid size-8 place-items-center rounded-full bg-coral-100 text-sm font-bold text-coral-600" aria-hidden="true">@Initial(KennyClaims.DisplayName(context.User))</span>
+                        <span>@KennyClaims.DisplayName(context.User)</span>
+                        <span aria-hidden="true">⌄</span>
+                    </summary>
+                    <div class="absolute right-0 z-20 mt-2 w-52 rounded-xl border border-cream-200 bg-white p-2 text-ink-900 shadow-lg">
+                        <a href="account" class="block rounded-lg px-3 py-2 text-ink-900 no-underline hover:bg-lagoon-50">@Text["Navigation.MyAccount"]</a>
+                        <a href="settings" class="block rounded-lg px-3 py-2 text-ink-900 no-underline hover:bg-lagoon-50">@Text["Navigation.Settings"]</a>
+                        <a href="settings#usage" class="block rounded-lg px-3 py-2 text-ink-900 no-underline hover:bg-lagoon-50">@Text["Navigation.UsageCosts"]</a>
+                        <a href="maintenance" class="block rounded-lg px-3 py-2 text-ink-900 no-underline hover:bg-lagoon-50">@Text["Navigation.Maintenance"]</a>
+                        <form method="post" action="sign-out">
+                            <AntiforgeryToken />
+                            <button type="submit" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left hover:bg-lagoon-50">@Text["Navigation.SignOut"]</button>
+                        </form>
+                    </div>
+                </details>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+</header>
+
+<main class="mx-auto @(IsResearchExplorer() ? "max-w-none" : "max-w-7xl") px-4 py-6 md:px-8 md:py-8">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    @Text["Layout.Error"]
+    <a href="." class="reload">@Text["Common.Reload"]</a>
+    <span class="dismiss" aria-label="@Text["Common.Dismiss"]">✕</span>
+</div>
+
+<PwaInstall />
+
+@code {
+    static string Initial(string name) => name.Length > 0 ? name[..1].ToUpperInvariant() : "?";
+
+    bool IsResearchExplorer() => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0]
+        .TrimEnd('/').Equals("research", StringComparison.OrdinalIgnoreCase);
+
+    bool IsActive(string destination)
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        return destination switch
+        {
+            "home" => path.Length == 0,
+            "inbox" => (path.Equals("inbox", StringComparison.OrdinalIgnoreCase) || path.StartsWith("inbox/", StringComparison.OrdinalIgnoreCase))
+                && !path.Equals("inbox/history", StringComparison.OrdinalIgnoreCase),
+            "research" => path.Equals("research", StringComparison.OrdinalIgnoreCase) || path.StartsWith("research/", StringComparison.OrdinalIgnoreCase),
+            "trash" => path.Equals("trash", StringComparison.OrdinalIgnoreCase),
+            "history" => path.Equals("inbox/history", StringComparison.OrdinalIgnoreCase),
+            _ => false,
+        };
+    }
+}
