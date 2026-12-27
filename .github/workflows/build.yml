@@ -199,7 +199,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
       - name: Test the image in Docker Engine 24.0.2
-        run: tools/image-test/run.sh "$RUNNER_TEMP/kenny.tar" "$VERSION" "$GITHUB_SHA"
+        run: tools/image-test/run.sh "$RUNNER_TEMP/kenny.tar" "$VERSION" "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
       - name: Record the result
         id: result
         run: |

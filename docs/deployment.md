@@ -57,10 +57,12 @@ in a privileged container. It pulls the release candidate by digest from a local
 To run the full check locally, use `skopeo`, `jq` and Docker's containerd image store:
 
 ```bash
+source_url="https://github.com/<owner>/<repository>"
 docker build -t kenny:local --label org.opencontainers.image.version=local \
-  --label org.opencontainers.image.revision="$(git rev-parse HEAD)" .
+  --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
+  --label org.opencontainers.image.source="$source_url" .
 docker save kenny:local -o /tmp/kenny.tar
-tools/image-test/run.sh /tmp/kenny.tar local "$(git rev-parse HEAD)"
+tools/image-test/run.sh /tmp/kenny.tar local "$(git rev-parse HEAD)" "$source_url"
 ```
 
 ## Publishing a release
