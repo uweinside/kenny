@@ -1,4 +1,4 @@
-# Validates pull requests into dev and main on the self-hosted omnombuild runner. Publishes and uploads nothing.
+# Validates pull requests into dev and main on GitHub-hosted runners.
 # Only the gate job is meant to be a required status check: it fails unless every validation this change needs ran and passed.
 name: CI
 
@@ -17,7 +17,7 @@ jobs:
   changes:
     name: Choose the validation
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04 # a few seconds, and a decision that must not wait for the single runner slot
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.scope.outputs.scope }}

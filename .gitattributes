@@ -1,0 +1,2 @@
+*.sh text eol=lf
+/src/Kenny.Core/Ai/Prompts/*.txt text eol=lf

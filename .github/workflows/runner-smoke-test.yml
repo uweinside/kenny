@@ -1,4 +1,4 @@
-name: Self-hosted runner smoke test
+name: GitHub-hosted runner smoke test
 
 on:
   workflow_dispatch:
@@ -7,14 +7,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: omnombuild-smoke-test
+  group: kenny-runner-smoke-test
   cancel-in-progress: false
 
 jobs:
   smoke-test:
-    if: github.repository == 'red-dot-camel/kenny' && github.ref == 'refs/heads/dev'
-    runs-on: [self-hosted, linux, x64, omnombuild]
-    timeout-minutes: 15
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -27,9 +27,9 @@ jobs:
         id: runner
         run: |
           echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
-          if [[ "$RUNNER_NAME" != omnombuild || "$RUNNER_OS" != Linux || "$RUNNER_ARCH" != X64 ||
-                "$(uname -m)" != x86_64 || "$(id -u)" == 0 || "$(id -un)" != github-runner ]]; then
-            echo "::error::Expected omnombuild (Linux x86-64) running as the non-root github-runner account."
+          if [[ "$RUNNER_OS" != Linux || "$RUNNER_ARCH" != X64 ||
+                "$(uname -m)" != x86_64 || "$(id -u)" == 0 ]]; then
+            echo "::error::Expected a non-root Linux x86-64 runner."
             exit 1
           fi
           echo "Runner: $RUNNER_NAME ($RUNNER_OS $RUNNER_ARCH)"
@@ -39,10 +39,6 @@ jobs:
           free -h
           df -h -- "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-          install_dir="$HOME/.local/share/kenny-runner/dotnet"
-          mkdir -p -- "$install_dir"
-          test -w "$install_dir"
-          echo "DOTNET_INSTALL_DIR=$install_dir" >> "$GITHUB_ENV"
           smoke_dir=$(mktemp -d "$RUNNER_TEMP/$SMOKE_NAME.XXXXXX")
           echo "SMOKE_DIR=$smoke_dir" >> "$GITHUB_ENV"
 
@@ -62,10 +58,6 @@ jobs:
       - name: Verify SDK selection
         id: sdk
         run: |
-          if [[ "$(command -v dotnet)" != "$DOTNET_INSTALL_DIR/dotnet" ]]; then
-            echo "::error::dotnet is not using the runner-owned SDK installation."
-            exit 1
-          fi
           # From the checkout, the .NET resolver enforces global.json, including roll-forward.
           sdk=$(dotnet --version)
           dotnet --info
@@ -136,6 +128,8 @@ jobs:
       - name: Verify OCR and PDF tools on a synthetic page
         id: ocr
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ocrmypdf tesseract-ocr-deu tesseract-ocr-eng ghostscript poppler-utils
           # Ubuntu's enforced Ghostscript profile permits RUNNER_TEMP reads but not PDF writes.
           ocr_tmp=$(mktemp -d /tmp/kenny-ocr-XXXXXXXX)
           trap 'rm -r -- "$ocr_tmp"' EXIT
@@ -183,7 +177,7 @@ jobs:
           POSTGRES_SECONDS: ${{ steps.postgres.outputs.seconds }}
         run: |
           {
-            echo '### Self-hosted runner smoke test'
+            echo '### GitHub-hosted runner smoke test'
             echo
             echo '| Check | Result |'
             echo '| --- | --- |'

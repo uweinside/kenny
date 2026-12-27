@@ -21,6 +21,15 @@ uv tool install ocrmypdf
 
 No `psql` is needed on the workstation; use `docker compose exec` (below).
 
+### Windows with WSL
+
+Run the local loop inside a Linux WSL distribution with systemd, .NET 10, Docker Engine
+and the OCR/PDF tools above installed in that distribution. Docker Desktop is not required.
+Use Linux paths and the WSL user's home for the password file; open the repository in a
+WSL terminal or VS Code's WSL extension. Shell scripts and embedded AI prompts are checked out
+with LF line endings, including on Windows.
+The development database and application data are separate from any Windows installations.
+
 ### VS Code dev container
 
 For a repeatable workstation setup, open the repository in VS Code and choose **Dev Containers: Reopen in Container**. The definition in `.devcontainer/` provides the .NET 10 SDK, OCR tools, Docker CLI access for Testcontainers, PostgreSQL with pgvector and isolated Kenny data.
