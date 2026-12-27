@@ -2,7 +2,7 @@
 # The checks of run.sh, inside its Docker Engine 24.0.2: metadata, contents, OCR tools and a start with the production
 # Compose project. Prints file names of the image at most, never contents.
 set -eu
-image=$1 version=$2 revision=$3
+image=$1 version=$2 revision=$3 source=$4
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 
@@ -14,7 +14,7 @@ expect platform "$(field '{{.Os}}/{{.Architecture}}')" linux/amd64
 expect user "$(field '{{.Config.User}}')" 1654
 expect version "$(field '{{index .Config.Labels "org.opencontainers.image.version"}}')" "$version"
 expect revision "$(field '{{index .Config.Labels "org.opencontainers.image.revision"}}')" "$revision"
-expect source "$(field '{{index .Config.Labels "org.opencontainers.image.source"}}')" https://github.com/red-dot-camel/kenny
+expect source "$(field '{{index .Config.Labels "org.opencontainers.image.source"}}')" "$source"
 container=$(docker create "$image")
 docker cp "$container:/app/Kenny.Web.dll" "$work/Kenny.Web.dll"
 docker rm "$container" >/dev/null

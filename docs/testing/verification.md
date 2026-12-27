@@ -34,7 +34,7 @@ dotnet test --no-build --filter-not-trait Run=Manual --fail-skips on
 Run that command on Linux as a non-root user with Docker and OCR/PDF tools available.
 `Run=Manual` marks only live-provider exercises and the reference-archive **writer**, not the
 archive compatibility tests. CI treats other skips (including missing prerequisites) as failures.
-For the release-equivalent build **and image** on `omnombuild`, run `gh workflow run build.yml --ref dev`.
+For the release-equivalent build **and image** on a GitHub-hosted runner, run `gh workflow run build.yml --ref dev`.
 See the [PR and release gates](../operations/releases.md#pull-request-gates). Other checks:
 
 ```bash
@@ -44,14 +44,12 @@ python3 -m unittest discover -s tests -p 'test_*.py'       # selector and toolin
 ```
 Report skipped prerequisites rather than counting skipped tests as evidence.
 
-### Self-hosted runner smoke test
+### GitHub-hosted runner smoke test
 
-After the workflow lands on `dev`, open **Actions → Self-hosted runner smoke test → Run workflow** and
-select `dev`. This manual check targets `omnombuild` and reports results in its job summary. It checks
+After the workflow lands on `dev`, open **Actions → GitHub-hosted runner smoke test → Run workflow** and
+select `dev`. This manual check reports results in its job summary. It checks
 SDK provisioning, package restore, container building, disposable PostgreSQL, OCR/PDF tools and the
 Python promotion tests. It does not build Kenny, publish anything or contact Mistral.
-Only trusted workflows should target this persistent, Docker-capable runner; the branch condition
-guards this workflow, not access to the runner itself.
 
 ### Rootless Docker
 

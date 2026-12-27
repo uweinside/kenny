@@ -13,7 +13,8 @@
 ### Pull request gates
 
 Feature branch pushes run nothing; validate locally while developing, and CI runs once the pull request exists.
-Both build jobs run on the self-hosted `omnombuild` runner, one at a time, and newer pushes cancel superseded PR runs.
+Build jobs run on fresh GitHub-hosted Ubuntu 24.04 runners, and newer pushes cancel superseded PR runs.
+OCR and image tools are installed per job; no NuGet cache is shared between jobs.
 
 | Trigger / change | Before #244 | Now |
 | --- | --- | --- |
@@ -47,8 +48,8 @@ build/format constant, estimate **about five minutes saved per display PR**; not
 or a project-wide percentage. Shipped help deliberately gains checks rather than saving time.
 Most recent features crossed high-risk boundaries. No equivalent substitute was found for the database
 template tests, OCR pipeline, portable archive round trip or Engine 24 image rehearsal. Browser install
-checks are manual. Keep a single runner slot (smoke run: 4 CPUs, 7.7 GiB); reuse tier-separated NuGet
-packages, not PR binaries or image layers in release builds. The historical `trial.yml` has no workflow
+checks are manual. These measurements predate the move to GitHub-hosted runners and are not estimates
+of current timings. Do not reuse PR binaries or image layers in release builds. The historical `trial.yml` has no workflow
 file on either integration branch and is not a current gate.
 
 **GitHub AI review.** Kenny is personal-account owned. The review-only `Copilot review for default
@@ -61,19 +62,17 @@ off (or remove Kenny from that review integration). Account installations are no
 enumerated by the repository API. Each contributor must also check **profile → Copilot settings →
 Code review → Automatic Copilot code review** is off; personal settings are independent of rulesets.
 
-Intentionally deferred until the runner is profiled, as scheduled or on-demand workflows: dependency vulnerability
+Intentionally deferred as scheduled or on-demand workflows: dependency vulnerability
 audit (restore already audits and fails on advisories), large synthetic document batches and extended OCR,
 browser regression (there is no automated browser suite yet), performance and search benchmarks, and live-API tests
 (never in CI).
 
 ### Runner trust
 
-`omnombuild` is trusted infrastructure: Docker access is administrative control of the runner VM, and pull request
-code from this repository runs as the same account that builds `main`. Workflows therefore skip forks, avoid
-`pull_request_target`, keep separate NuGet caches for PR and `main` builds and remove job leftovers on every run.
-YAML cannot enforce the rest, because a pull request can edit the workflow. In the repository settings, require approval
-for workflow runs from forks and outside collaborators, keep approval for Copilot-agent workflow runs, and limit the
-runner group to this repository. Untrusted code needs a separate runner or VM.
+GitHub-hosted jobs run on fresh virtual machines; Docker access controls that job's VM. Workflows skip forks,
+avoid `pull_request_target` and do not share NuGet caches between pull requests and releases.
+In repository settings, require approval for workflow runs from forks and outside collaborators and keep
+approval for Copilot-agent workflow runs. Review workflow changes before trusting their results.
 
 The built-in `GITHUB_TOKEN` reads Kenny; only the publishing
 job has `packages: write`. Promotion uses `packages: read` and a short-lived infrastructure-only

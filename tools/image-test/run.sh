@@ -2,12 +2,13 @@
 # Tests the production image in Docker Engine 24.0.2 with Compose 5.8.1, as Doco-CD deploys on the NAS (docs/deployment.md, "Testing the image").
 # The engine pulls the image from a local registry, so the exact manifest that is published later is what gets tested.
 # Needs Docker, skopeo and Python 3. Uses synthetic data only and leaves nothing behind.
-# Usage: tools/image-test/run.sh <oci-archive> <version> <revision>
+# Usage: tools/image-test/run.sh <oci-archive> <version> <revision> <source-url>
 set -euo pipefail
 
 archive=${1:?OCI archive missing}
 version=${2:?version missing}
 revision=${3:?revision missing}
+source=${4:?source URL missing}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 run=${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}
 name=kenny-image-test-$run-$$
@@ -66,5 +67,5 @@ docker cp -q "$name-compose:/docker-compose" - | docker cp -q - "$name:/usr/loca
 skopeo copy -q --preserve-digests --dest-tls-verify=false "oci-archive:$archive" "docker://127.0.0.1:$port/kenny:test"
 echo "Docker Engine $(docker exec "$name" docker version --format '{{.Server.Version}}, API {{.Server.APIVersion}}'), Compose $(docker exec "$name" docker compose version --short)"
 docker exec "$name" docker pull -q "localhost:5000/kenny@$digest"
-docker exec "$name" sh /kenny/tools/image-test/checks.sh "localhost:5000/kenny@$digest" "$version" "$revision"
+docker exec "$name" sh /kenny/tools/image-test/checks.sh "localhost:5000/kenny@$digest" "$version" "$revision" "$source"
 echo "OK: $digest works on Docker Engine 24.0.2"

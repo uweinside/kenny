@@ -71,6 +71,8 @@ jobs:
   build:
     name: Build release commit once
     if: github.event_name == 'push'
+    permissions:
+      contents: read
     uses: ./.github/workflows/build.yml
     with:
       scope: full
@@ -112,6 +114,10 @@ jobs:
         with:
           name: image-v${{ needs.build.outputs.version }}
           path: ${{ runner.temp }}
+      - name: Install Skopeo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends skopeo
       - name: Publish the tested image
         id: image
         env:
@@ -162,6 +168,8 @@ jobs:
           persist-credentials: false
       - name: Install promotion dependencies
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends skopeo
           python3 -m venv "$RUNNER_TEMP/promotion-tools"
           "$RUNNER_TEMP/promotion-tools/bin/pip" install --disable-pip-version-check -r tools/release-promotion-requirements.txt
       - name: Create infrastructure-only installation token
