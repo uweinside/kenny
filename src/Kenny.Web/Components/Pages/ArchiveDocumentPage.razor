@@ -18,12 +18,12 @@ else if (_snapshot is null)
 {
     <h1>@Text["ArchiveDocument.NotFound"]</h1>
     <p class="muted mt-2">@Text["ArchiveDocument.NotAvailable"]</p>
-    <p class="mt-4"><a href="/">@Text["Common.BackToKenny"]</a></p>
+    <p class="mt-4"><a href="@(FromResearch ? "research" : "/")">@(FromResearch ? Text["AskKenny.BackToResults"] : Text["Common.BackToKenny"])</a></p>
 }
 else
 {
     var document = _snapshot.Document;
-    <p class="mb-2 text-sm"><a href="/">← @Text["Common.BackToKenny"]</a></p>
+    <p class="mb-2 text-sm"><a href="@(FromResearch ? "research" : "/")">← @(FromResearch ? Text["AskKenny.BackToResults"] : Text["Common.BackToKenny"])</a></p>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="sr-only">@document.Title</h1>
@@ -178,6 +178,11 @@ else
 
     [SupplyParameterFromQuery(Name = "page")]
     public Guid? CitationPage { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    bool FromResearch => string.Equals(From, "research", StringComparison.OrdinalIgnoreCase);
 
     [CascadingParameter]
     Task<AuthenticationState>? Authentication { get; set; }

@@ -119,6 +119,7 @@ public sealed class ResearchTests
         Assert.DoesNotContain("Search and save", html, StringComparison.Ordinal);
         Assert.Contains("Export selection", html, StringComparison.Ordinal);
         Assert.Contains("Download originals", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"archive/{document.Id}?from=research\"", html, StringComparison.Ordinal);
         Assert.Contains($"archive/{document.Id}/assets/{previewAsset.Id}/thumbnail", html, StringComparison.Ordinal);
         // The prerendered result goes, encrypted, to the interactive page, which then does not search again.
         var handedOver = System.Text.RegularExpressions.Regex.Match(html, "<!--Blazor-Server-Component-State:([^-]+)-->");
@@ -308,7 +309,7 @@ public sealed class ResearchTests
         Assert.Equal("<img src=x onerror=alert(2)> Gebäudeversicherung", research.Find(".research-passage").TextContent.Trim());
         Assert.Equal("versicherung", research.Find(".research-passage mark").TextContent);
         Assert.Empty(research.FindAll(".research-passage img"));
-        Assert.Equal($"archive/{document.Id}?page={document.Pages[1].Id}", research.Find(".research-page a").GetAttribute("href"));
+        Assert.Equal($"archive/{document.Id}?page={document.Pages[1].Id}&from=research", research.Find(".research-page a").GetAttribute("href"));
         Assert.Contains("2 matching pages", research.Markup, StringComparison.Ordinal);
         Assert.Contains("1 document<", research.Markup, StringComparison.Ordinal);
         Assert.Empty(research.FindAll("[data-close-matches]"));

@@ -279,7 +279,7 @@ else
                                         <span class="text-xl text-lagoon-700" aria-hidden="true">▤</span>
                                     }
                                     <div class="research-metadata">
-                                        <a class="research-result-link font-semibold" href="archive/@preview.DocumentId" data-research-document>@preview.Title</a>
+                                        <a class="research-result-link font-semibold" href="archive/@preview.DocumentId?from=research" data-research-document>@preview.Title</a>
                                         <span class="research-correspondent">@(preview.Correspondent ?? Text["Research.NoCorrespondent"])</span>
                                         <span class="research-date">@(preview.DocumentDate?.ToString("d MMM yyyy", CultureInfo.CurrentCulture) ?? Text["Research.Undated"])</span>
                                         <span class="research-tags">
@@ -310,7 +310,7 @@ else
                                             @if (match.PageId is { } pageId)
                                             {
                                                 <span class="research-page">
-                                                    <a href="archive/@preview.DocumentId?page=@pageId" aria-label="@Text.Format("Research.OpenPage", match.PageNumber!, preview.Title)">@Text.Format("Research.Page", match.PageNumber!)</a>
+                                                    <a href="archive/@preview.DocumentId?page=@pageId&from=research" aria-label="@Text.Format("Research.OpenPage", match.PageNumber!, preview.Title)">@Text.Format("Research.Page", match.PageNumber!)</a>
                                                     @if (match.MatchingPages > 1)
                                                     {
                                                         <text> · @Text.Format("Research.MatchingPages", match.MatchingPages)</text>
@@ -351,7 +351,7 @@ else
                     {
                         <p class="muted mt-4">@Text["Research.NoPreview"]</p>
                     }
-                    <a class="btn mt-4 no-underline" href="archive/@current.DocumentId">@Text["Research.OpenDocument"]</a>
+                    <a class="btn mt-4 no-underline" href="archive/@current.DocumentId?from=research">@Text["Research.OpenDocument"]</a>
                 </div>
             </div>
         }

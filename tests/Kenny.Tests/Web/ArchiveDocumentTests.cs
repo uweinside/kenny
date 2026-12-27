@@ -52,6 +52,10 @@ public sealed class ArchiveDocumentTests
         Assert.Contains("File info", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Discard job", html, StringComparison.Ordinal);
 
+        var researchHtml = await client.GetStringAsync(new Uri($"/archive/{id}?from=research", UriKind.Relative), Ct);
+        Assert.Contains("href=\"research\"", researchHtml, StringComparison.Ordinal);
+        Assert.Contains("Back to results", researchHtml, StringComparison.Ordinal);
+
         var read = Assert.IsType<DocumentDetails>(await new DocumentReader(databases).GetAsync(id,
             new SignedInUser(42, TestUser.Username, "Test User", true, "test"), Ct));
         var asset = read.Assets.Single(a => a.Kind == DocumentAssetKind.Original);
